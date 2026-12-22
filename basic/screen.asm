@@ -3,6 +3,7 @@
 ; 機種側が用意するもの (どれも BC DE HL を変えない。桁は 0 から):
 ;   SPUT A を (CX,CY) に書く   SGET B 行 C 桁の字 → A   SCLR B 行を C 桁から消す
 ;   SSCR 1 行上げて下の行を消す   SCUR カーソルを (CX,CY) に出す   SHIDE カーソルを消す   SBELL
+; MTEXT 入力の前に文字の画面へ戻す (要らない機種は RET だけ)
 ; 作業: CX CY SCW(桁数) SCH(行数) LINK(行数だけ。1 なら次の行へ続く) EDX EDY
 ; 制御の文字: 7 ベル 8 左へ 9 桁送り 11 左上 12 消す 13 改行 28 右 29 左 30 上 31 下
 ; ============================================================
@@ -207,7 +208,8 @@ MCHGE1: CALL MCHSNS
         JR Z,MCHGE1
         JP SHIDE
 ; ---- 1 行入力。画面のどの行でも直して Enter で入力できる ----
-MLINE:  LD HL,(CX)      ;入力の始まり
+MLINE:  CALL MTEXT
+        LD HL,(CX)      ;入力の始まり
         LD (EDX),HL
 EDLP:   CALL MCHGET
         LD HL,EDLP

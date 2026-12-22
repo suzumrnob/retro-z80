@@ -158,10 +158,14 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <div class="help" id="tapehelp"></div>
 </div>
 <div class="pane" id="p-rom" hidden>
-<p>いまのモニター ROM：<b id="romname"></b></p>
+<div class="cart" hidden><h3 style="margin-top:0">カートリッジ</h3><p>いま入っているもの：<b id="cartname">なし</b></p>
+<div class="bar"><label class="bar"><span>カートリッジの ROM を入れる (.rom)</span><input type="file" id="cartfile" accept=".rom,.bin,.mx1,application/octet-stream"></label><button id="cartout">抜く</button></div>
+<p class="hint">入れると、C-BIOS（互換 BIOS）で起動します。中身はこのブラウザに保存されます。普通の 8～64KB のものと、大容量のもの（コナミ・ASCII 8K・ASCII 16K）に対応しています。SCC の音は出ません。ご自分で吸い出したものや、自由に配られているものを使ってください。</p>
+<p id="cartmsg" class="hint" role="status"></p><h3>本体の ROM</h3></div>
+<p>いまの本体 ROM：<b id="romname"></b></p>
 <div class="bar">
 <label class="bar"><span>置く番地</span><input id="romaddr" class="addr mono" value="FF00" style="width:6em"></label>
-<label class="bar"><span>ROM イメージを読む (.bin)</span><input type="file" id="romfile" accept=".bin,.rom,application/octet-stream"></label>
+<label class="bar"><span>本体 ROM のイメージを読む (.bin)</span><input type="file" id="romfile" accept=".bin,.rom,application/octet-stream"></label>
 </div>
 <div class="bar" style="margin-top:8px">
 <button id="rombuiltin">内蔵 ROM に戻す</button>
@@ -186,7 +190,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>式</td><td>+ - * / MOD、AND OR XOR NOT、SHL SHR、HIGH LOW、$（いまの番地）、( )</td></tr>
 <tr><td>未定義命令</td><td>LD IXH,3　SLL B　SET 1,(IX+1),C　OUT (C),0 も使えます</td></tr>
 </table>
-<p class="hint">モニターなどのファームウェアは一から書いたもので、各社の ROM は含みません。各社とは関係ありません。BASIC は、Microsoft 社が公開した GW-BASIC（8088 用）のソースを Z80 に戻し、計算と入出力の部分を書き直したものです。Copyright (c) Microsoft Corporation, MIT License。<a href="LICENSES/GW-BASIC.txt" style="color:var(--acc)">ライセンス全文</a>　カナの形は美咲フォント（自由に利用・再配布可）です。</p>
+<p class="hint">モニターなどのファームウェアは一から書いたもので、各社の ROM は含みません。各社とは関係ありません。BASIC は、Microsoft 社が公開した GW-BASIC（8088 用）のソースを Z80 に戻し、計算と入出力の部分を書き直したものです。Copyright (c) Microsoft Corporation, MIT License。<a href="LICENSES/GW-BASIC.txt" style="color:var(--acc)">ライセンス全文</a>　MSX のカートリッジには C-BIOS を使っています（<a href="LICENSES/C-BIOS.txt" style="color:var(--acc)">ライセンス</a>）。カナの形は美咲フォント（自由に利用・再配布可）です。</p>
 </div>
 </section>
 </div>
@@ -251,16 +255,17 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script>window.RZ80_VER=5</script>
-<script src="cpu.js?v=5"></script>
-<script src="asm.js?v=5"></script>
-<script src="fonts.js?v=5"></script>
-<script src="devices.js?v=5"></script>
-<script src="machines.js?v=5"></script>
-<script src="machine-trs80.js?v=5"></script>
-<script src="machine-cpm.js?v=5"></script>
-<script src="machine-pc8001.js?v=5"></script>
-<script src="machine-mz80k.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script>window.RZ80_VER=6</script>
+<script src="cpu.js?v=6"></script>
+<script src="asm.js?v=6"></script>
+<script src="fonts.js?v=6"></script>
+<script src="devices.js?v=6"></script>
+<script src="machines.js?v=6"></script>
+<script src="machine-trs80.js?v=6"></script>
+<script src="machine-cpm.js?v=6"></script>
+<script src="machine-pc8001.js?v=6"></script>
+<script src="machine-mz80k.js?v=6"></script>
+<script src="machine-msx.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

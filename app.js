@@ -15,6 +15,7 @@ $('speed').options[0].textContent=(D.clock/1e6).toFixed(D.clock>1.5e6?2:0)+' MHz
 if(D.cpm)DISKERR[3]='ファイル名が正しくありません（8 文字＋種類 3 文字まで）';
 const CP=D.cpm,DR=D.drives?Object.fromEntries(D.drives.map(k=>[k,CPM_DRV.find(d=>d.name===k)])):DRIVES,ED=D.drives?D.drives[0]+':':'D1:';
 if(D.noTape)document.querySelector('[data-p=p-tape]').hidden=true;
+document.querySelectorAll('.cart').forEach(e=>e.hidden=!D.cart);
 document.querySelectorAll('.cpm').forEach(e=>e.hidden=!CP);document.querySelectorAll('.nocpm').forEach(e=>e.hidden=!!CP);
 function build(){M=D.create({cycles:()=>cpu.cycles});cpu=new CPUZ80(M);M.cpu=cpu;M.loadRoms();M.reset(D.boots[0].id)}
 build();if(D.prepare)await D.prepare(M);
@@ -153,7 +154,8 @@ $('asmerr').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)
 const range=r=>{let lo=0x10000,hi=-1;for(const a of r.bytes.keys()){if(a<lo)lo=a;if(a>hi)hi=a}return{lo,hi,entry:r.start!==null?r.start:lo}};
 function doAsm(){const r=AsmZ80.assemble(src.value);$('lst').textContent=AsmZ80.listingText(r);$('lst').hidden=false;
 if(r.errors.length){showErrors(r.errors,`エラー ${r.errors.length} 件。メモリには書き込んでいません。`);return null}
-Object.assign(r,range(r));if(!r.bytes.size){showErrors([],'出力するコードがありません。');return null}
+Object.assign(r,range(r));if(D.cart&&r.lo>=0x4000&&r.hi<0xc000&&r.bytes.get(r.lo)===0x41&&r.bytes.get(r.lo+1)===0x42){r.cart=new Uint8Array(Math.max(0x2000,r.hi-r.lo+1)).fill(255);for(const[a,v]of r.bytes)r.cart[a-r.lo]=v;showErrors([],`${r.bytes.size} バイトのカートリッジができました。「アセンブルして実行」で動きます。`);return r}
+if(!r.bytes.size){showErrors([],'出力するコードがありません。');return null}
 let rom=0;for(const[a,b]of r.bytes){if(a<D.ramBase||a>=D.ramTop){if(M.protect){rom++;continue}}M.wrm(a,b)}
 showErrors([],`${r.bytes.size} バイトを ${H(r.lo,4)}～${H(r.hi,4)} に書き込みました。モニターで「G ${H(r.entry,4)}」と打つと実行します。`+(rom?`（ROM 領域の ${rom} バイトは書き込み禁止のため無視）`:''));refresh(true);return r}
 // BASIC とは、ディスク装置の特別な名前「*」でやりとりする（LOAD "*" が編集欄の中身になる）
@@ -162,7 +164,7 @@ M.disk.clip={get:()=>enc(src.value),set:t=>{src.value=dec(t).trimEnd()+'\n';save
 const checkBasic=()=>{const bad=[];src.value.split('\n').forEach((l,i)=>{if(!l.trim())return;if(!/^\s*\d+/.test(l))bad.push({line:i+1,msg:'行番号がありません'});else if(l.length>250)bad.push({line:i+1,msg:'1 行が長すぎます（250 文字まで）'});else if(/[^\x00-\xff]/.test(enc(l)))bad.push({line:i+1,msg:D.enc?'使えない文字があります（漢字など）':'全角文字は使えません'})});$('lst').hidden=true;showErrors(bad,bad.length?'直すところがあります。':'');return!bad.length};
 function loadBasic(run){if(!checkBasic())return;setBoot('basic');clearScreen();reset(()=>M.paste('LOAD "*"'+(run?',R':'')+'\r'));$('asmmsg').textContent='BASIC を起動して、プログラムを読み込みます。';focus()}
 $('asm').addEventListener('click',()=>CP?cpmRun(false):lang==='basic'?loadBasic(false):doAsm());
-$('asmrun').addEventListener('click',()=>{if(CP)return cpmRun(true);if(lang==='basic')return loadBasic(true);const r=doAsm();if(!r)return;setBoot('mon');clearScreen();reset(()=>M.paste('G '+H(r.entry,4)+'\r'));focus()});
+$('asmrun').addEventListener('click',()=>{if(CP)return cpmRun(true);if(lang==='basic')return loadBasic(true);const r=doAsm();if(!r)return;if(r.cart){putCart(r.cart,'自作（'+$('dsname').value+'）');$('asmmsg').textContent='カートリッジとして動かします。';return}setBoot('mon');clearScreen();reset(()=>M.paste('G '+H(r.entry,4)+'\r'));focus()});
 $('towoz').addEventListener('click',()=>{const r=doAsm();if(!r)return;const a=[...r.bytes.keys()].sort((x,y)=>x-y);let o='',i=0;while(i<a.length){const s=a[i];let l=H(s,4)+':';for(let n=0;n<16&&i<a.length&&a[i]===s+n;n++,i++)l+=(n?' ':'')+H(r.bytes.get(a[i]),2);o+=l+'\n'}
 $('lst').textContent=o+'G '+H(r.entry,4)+'\n';$('asmmsg').textContent='下の文字をモニターに貼り付けると、同じプログラムを入力できます。'});
 $('fromb').addEventListener('click',()=>{if(CP)return cpmTake(null);if(boot!=='basic'||!running){$('asmmsg').textContent='BASIC を起動してから使ってください。';return}M.paste('SAVE "*",A\r')});
@@ -233,6 +235,12 @@ $('tclr').addEventListener('click',()=>{if(T.length&&!confirm('テープの中�
 $('twav').addEventListener('click',()=>{if(!T.length){$('tmsg').textContent='テープは空です。';return}download('RETROZ80_TAPE.WAV',T.toWav(),'audio/wav')});
 $('tin').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d=null;try{const c=new OfflineAudioContext(1,1,44100),b=await c.decodeAudioData(await f.arrayBuffer());d=Cassette.fromSamples(b.getChannelData(0),b.sampleRate,D.clock)}catch(x){}
 if(!d||d.length<200){$('tmsg').textContent='カセットの信号が見つかりませんでした。音声ファイルか確かめてください。';return}T.set(d);renderTape();$('tmsg').textContent=f.name+' を読み込みました。BASIC なら CLOAD で読めます。'});
+// ===== カートリッジ (MSX) =====
+let cartName='';
+function putCart(b,name,keep){const c=M.setCart(b);cartName=c?name:'';$('cartname').textContent=c?`${name}（${Math.ceil(b.length/1024)}KB、${c.name}）`:'なし';if(!keep){mark('cart');setBoot(c?'cart':'basic');clearScreen();reset();if(c)focus()}}
+$('cartfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=new Uint8Array(await f.arrayBuffer());if(b.length<256||b.length>4194304){$('cartmsg').textContent='カートリッジの ROM ではないようです（大きさ '+b.length+' バイト）。';return}
+$('cartmsg').textContent=f.name+' を入れました。';putCart(b,f.name)});
+$('cartout').addEventListener('click',()=>{putCart(null);$('cartmsg').textContent='抜きました。'});
 // ===== ROM =====
 $('romname').textContent='内蔵（オリジナル）';
 $('romfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=new Uint8Array(await f.arrayBuffer()),a=parseInt($('romaddr').value,16);
@@ -246,7 +254,7 @@ let db=null,dirtyKeys=new Set(),timer=0;
 const openDb=()=>new Promise((ok,ng)=>{const r=indexedDB.open('retroz80',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);r.onblocked=()=>ng(new Error('blocked'))});
 const dbGet=k=>new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(undefined)});
 function saveNow(){clearTimeout(timer);timer=0;if(!db||!dirtyKeys.size)return Promise.resolve();const ks=[...dirtyKeys];dirtyKeys.clear();
-return new Promise(ok=>{try{const t=db.transaction('kv','readwrite'),s=t.objectStore('kv');for(const k of ks){const v=k==='tape'?T.data:DC.blob?DC.blob(k):DC.vol[k].img;if(v)s.put(v,PK+k);else s.delete(PK+k)}t.oncomplete=ok;t.onerror=t.onabort=()=>{setStatus('ディスクの内容をブラウザに保存できませんでした。「ディスクのイメージを保存」で控えを取ってください。');ok()}}catch(e){ok()}})}
+return new Promise(ok=>{try{const t=db.transaction('kv','readwrite'),s=t.objectStore('kv');for(const k of ks){const v=k==='tape'?T.data:k==='cart'?M.cart&&{b:M.cart.b,name:cartName}:DC.blob?DC.blob(k):DC.vol[k].img;if(v)s.put(v,PK+k);else s.delete(PK+k)}t.oncomplete=ok;t.onerror=t.onabort=()=>{setStatus('ディスクの内容をブラウザに保存できませんでした。「ディスクのイメージを保存」で控えを取ってください。');ok()}}catch(e){ok()}})}
 function mark(k){dirtyKeys.add(k);clearTimeout(timer);timer=setTimeout(saveNow,400)}
 const dirtyDisk=d=>mark(d);
 let rd1=0;DC.onchange=d=>{mark(d);if(!$('p-disk').hidden&&!rd1)rd1=setTimeout(()=>{rd1=0;renderDisk()},CP?500:0)};
@@ -255,6 +263,7 @@ async function restore(){try{db=await openDb()}catch(e){$('dmsg').textContent='�
 if(CP){if(db)await new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').openCursor(IDBKeyRange.bound(PK+'t:',PK+'t;'));r.onsuccess=()=>{const c=r.result;if(!c)return ok();M.disk.restore(c.key.slice(PK.length),c.value);c.continue()};r.onerror=ok});
 const ver=M.disk.std.size+ROMS.cpm.files.slice(-24),old=db&&await dbGet(PK+'std');if(!M.disk.list(2).length)M.disk.seed();else if(old===ver)M.disk.writeSys();else M.disk.update();if(db&&old!==ver)db.transaction('kv','readwrite').objectStore('kv').put(ver,PK+'std');renderDisk();return}
 for(const d in DC.vol){const b=db&&await dbGet(PK+d),v=DC.vol[d];if(b&&b.length===v.img.length&&new Volume(b).ok)v.img.set(b);else if(d!=='D2')seed(d)}
+if(D.cart&&db){const c=await dbGet(PK+'cart');if(c&&c.b)putCart(c.b,c.name,true)}
 const t=db&&await dbGet(PK+'tape');if(t instanceof Uint16Array)T.data=t;T.onchange=()=>mark('tape');renderDisk();renderTape()}
 // ===== 起動 =====
 setLang(lang,true);renderBpList();setBoot(D.boots[0].id);updButtons();refresh(true);restore().then(()=>{reset();if(new URLSearchParams(location.search).get('boot')==='basic'&&D.boots.some(b=>b.id==='basic')){setBoot('basic');reset()}});

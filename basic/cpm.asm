@@ -173,6 +173,9 @@ ESCCOL: DB 27,"[37m"
 ; 点は、このエミュレータの端末だけの書き方: ESC P 色 x y (どれも +32)
 DOTW    EQU 160
 DOTH    EQU 100
+GCMAX   EQU 8
+GCERA   EQU 8
+GFAST   EQU 0
 DOTPUT: PUSH AF
         LD A,27
         CALL DOTO

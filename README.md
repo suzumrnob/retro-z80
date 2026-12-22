@@ -10,7 +10,7 @@
 | CP/M 2.2（GW-BASIC、PL/M-80、BDS C 入り） | 使えます |
 | PC-8001 | 使えます |
 | MZ-80K | 使えます |
-| MSX | 準備中 |
+| MSX | 使えます |
 
 各社の ROM は入っていません。ファームウェアは自作で、お持ちの ROM は「ROM」タブで読み込めます。
 
@@ -45,7 +45,7 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
 ## PC-8001 について
 
 - `basic/pc8001.asm` … 画面（CRTC と DMA の設定、属性の並べ直し）とキー。N-BASIC は含まない
-- `basic/screen.asm`、`monitor.asm` … 画面エディターとモニター（MZ-80K と共用）
+- `basic/screen.asm`、`monitor.asm` … 画面エディターとモニター（MZ-80K、MSX と共用）
 - `basic/pc8001b.asm` … BASIC の文と、600 ボーのカセット
 - `machine-pc8001.js` … μPD3301、μPD8257、μPD8251、キーボードの行列。色は 1 行 20 か所まで
 
@@ -53,8 +53,15 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
 
 - `basic/mz80k.asm` … 0000H～0FFFH の ROM（画面・キー・音）。BASIC は 1200H からの RAM に置く
 - `basic/mz80kb.asm` … SET / RESET、MUSIC、TEMPO、SOUND と、パルス幅方式のカセット
-- `basic/tape.asm` … CSAVE と CLOAD（PC-8001 と共用）
+- `basic/tape.asm` … CSAVE と CLOAD（PC-8001、MSX と共用）
 - `tools/mzcode.mjs` … 画面の文字の番号。英大文字・数字・記号は実機と同じ、小文字・図形・一部のカナは独自の並び
+
+## MSX について
+
+- `basic/msx.asm` … 0000H～7FFFH の ROM。画面・スプライト・音・キーと、よく使われる BIOS の入口
+- `basic/msxb.asm` … SCREEN、COLOR、CIRCLE、PUT SPRITE、PLAY などと、1200 ボーのカセット
+- `msx/` … カートリッジを動かすときの本体に使う C-BIOS 0.35（日本語版）。BASIC の文字の形にも使う
+- `machine-msx.js` … TMS9918A、AY-3-8910、スロット、カートリッジ（普通のもの、コナミ、ASCII 8K、ASCII 16K。SCC の音はなし）
 
 ## 構成
 
@@ -77,6 +84,7 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node test/cpm.test.mjs
     node test/pc8001.test.mjs
     node test/mz80k.test.mjs
+    node test/msx.test.mjs
     node test/cpu.test.mjs <SingleStepTests/z80 の v1> <zexall.com>
 
 CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格しています。
@@ -88,3 +96,4 @@ CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格してい
 - CP/M 2.2: Digital Research。2022 年に権利者の DRDOS, Inc. が利用・改変・配布を許可（`LICENSES/CPM.txt`）
 - BDS C 1.60: Leor Zolman 氏（パブリックドメイン）
 - カナと漢字の形: 美咲フォント（Num Kadoma 氏、自由に利用・改変・再配布可）。図形の文字はオリジナル
+- C-BIOS: Copyright (c) 2002-2005 BouKiCHi ほか（BSD 形式。`LICENSES/C-BIOS.txt`）

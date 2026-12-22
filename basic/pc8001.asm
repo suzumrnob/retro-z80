@@ -441,6 +441,9 @@ DOTG0:  XOR A
         RET
 DOTW    EQU 160
 DOTH    EQU 100
+GCMAX   EQU 8
+GCERA   EQU 8
+GFAST   EQU 0
 ; ---- キー ----
 MCHSNS: IN A,(KEYP)
         RET
@@ -452,6 +455,7 @@ MLPT:   OUT (LPTP),A
 MINIT:  LD A,80
         LD (LINLEN),A
         RET
+MTEXT:
 GRPRST: RET
 MEMTOP: LD HL,0E9FFH
         RET

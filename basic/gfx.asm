@@ -1,6 +1,6 @@
 ; ============================================================
 ; 点と線（オリジナル）。CP/M と PC-8001 で共用
-; 機種側が用意するもの: DOTW DOTH 点の数  DOTPUT D=x E=y A=色 (8 なら消す)  DOTGET D=x E=y → A=色 (なければ 0)
+; 機種側が用意するもの: DOTW DOTH 点の数  DOTPUT D=x E=y A=色 (GCERA なら消す)  GCMAX 色の数  GFAST 1 なら GHLIN もある  DOTGET D=x E=y → A=色 (なければ 0)
 ;                       CURCOL いまの文字の色
 ; ============================================================
 GXY:    CALL SYNCHR     ;(x,y) → GX2 GY2
@@ -23,7 +23,7 @@ GCOLOR: LD A,(CURCOL)   ;色を省いたとき
         CP ','
         RET Z
         CALL GETBYT
-        CP 8
+        CP GCMAX
         JP NC,FCERR
         LD (GCOL),A
         LD A,(HL)
@@ -32,7 +32,7 @@ PSET:   CALL GXY
         CALL GCOLOR
         JR PSET1
 PRESET: CALL GXY
-        LD A,8
+        LD A,GCERA
         LD (GCOL),A
 PSET1:  CALL GSTART
         PUSH HL
@@ -53,8 +53,10 @@ GDOT:   LD HL,(GX1)
         OR D
         RET NZ
         LD A,L
+        IF DOTW LT 256
         CP DOTW
         RET NC
+        ENDIF
         LD A,E
         CP DOTH
         RET NC
@@ -81,9 +83,11 @@ POINT:  CALL CHRGTR
         LD A,0FFH
         JR NZ,POINT1
         LD A,C
+        IF DOTW LT 256
         CP DOTW
         LD A,0FFH
         JR NC,POINT1
+        ENDIF
         LD A,E
         CP DOTH
         LD A,0FFH
@@ -246,6 +250,9 @@ GFILL:  LD HL,GX1
         RET C
 GFIL1:  LD HL,(GX1)
         PUSH HL
+        IF GFAST
+        CALL GHLIN       ;1 行をまとめて塗る (機種側)
+        ELSE
 GFIL2:  CALL GDOT
         LD HL,(GX1)
         LD A,(GX2)
@@ -253,6 +260,7 @@ GFIL2:  CALL GDOT
         INC HL
         LD (GX1),HL
         JR NZ,GFIL2
+        ENDIF
         POP HL
         LD (GX1),HL
         LD HL,(GY1)
