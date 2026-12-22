@@ -772,12 +772,10 @@ CSI1:   LD A,H
         LD B,L
         LD C,90H
         JP NORMX
-FRCSNG: CALL _GETYP
-        RET C
+FRCSNG: CALL _GETYP     ;整数もキャリーが立つので負を先に見る
+        JP M,_CSI
         JP Z,TMERR
-        JP P,_CDS
-        CALL VALSNG
-        JR _CSI
+        RET C
 _CDS:   CALL VALSNG     ;倍→単 (四捨五入)
         LD A,(FAC)
         OR A

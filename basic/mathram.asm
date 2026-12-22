@@ -1,0 +1,25 @@
+; 計算パッケージの作業場所
+MSGN:   DS 1
+MSUB:   DS 1
+MTM:    DS 1
+MTM2:   DS 1
+MEXSV:  DS 1
+MDTMP:  DS 8
+MFDBL:  DS 1
+MPT:    DS 1
+MDEC:   DS 1
+MEX:    DS 2
+MDIGT:  DS 1
+MSAVD:  DS 8
+MSAV2:  DS 8
+MND:    DS 1
+MXP:    DS 1
+MDIG:   DS 17
+MFMT:   DS 1
+MFCX:   DS 2
+MNEG:   DS 1
+MSTR:   DS 40
+MPX:    DS 4
+MPY:    DS 4
+MPY2:   DS 4
+MPB:    DS 4

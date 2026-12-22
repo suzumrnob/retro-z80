@@ -1,0 +1,3 @@
+// 計算パッケージのソースにある {S:数} {D:数} {I:整数} を Microsoft 形式のバイト列に直す
+export function mbf(x,n){const b=new Array(n).fill(0);if(!x)return b;const s=x<0;x=Math.abs(x);let e=Math.floor(Math.log2(x))+1;if(x/2**e>=1)e++;if(x/2**e<.5)e--;const w=(n-1)*8;let q=n===4?BigInt(Math.round(x/2**e*2**24)):BigInt(Math.round(x/2**e*2**53))<<3n;if(q===1n<<BigInt(w)){q>>=1n;e++}for(let i=0;i<n-1;i++){b[i]=Number(q&255n);q>>=8n}b[n-2]=b[n-2]&127|(s?128:0);b[n-1]=e+128;return b}
+export const expand=s=>s.replace(/\{([SDI]):([^}]+)\}/g,(m,t,v)=>{if(t==='I'){let q=BigInt(v);const b=[];for(let i=0;i<7;i++){b.push(Number(q&255n));q>>=8n}return b.join(',')}const x=eval(v);return mbf(x,t==='S'?4:8).join(',')});
