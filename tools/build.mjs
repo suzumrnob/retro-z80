@@ -1,8 +1,11 @@
 // 機種ごとの rom-*.js を作る。node tools/build.mjs [機種...]
 import fs from 'node:fs';import {buildBasic,romJs} from './buildbasic.mjs';
 const rd=f=>fs.readFileSync(new URL('../basic/'+f,import.meta.url),'utf8');
+const GFXRAM='GX1: DS 2\nGY1: DS 2\nGX2: DS 2\nGY2: DS 2\nGCOL: DS 1\nGDX: DS 2\nGDY: DS 2\nGSX: DS 2\nGSY: DS 2\nGER: DS 2\nCURCOL: DS 1\n';
 export const TARGETS={
+cpm:{com:true,o:{org:'100H',ram:'$',width:80,ok:'Ok',head:'GW-BASIC FOR CP/M (RETRO-Z80)\\n(C) MICROSOFT, MIT LICENSE',machine:rd('cpm.asm'),basicAsm:rd('gfx.asm'),dkcall:true,ram1:'RAMBEG:',ram2:GFXRAM+'INJP: DS 2\nINJ: DS 136\nPEND: DS 1\nCROW: DS 1\nDKCH: DS 1\nDKST: DS 1\nDKQ: DS 2\nDKTYP: DS 1\nFILEOK: DS 1\nLSTN: DS 1\nLSTFN: DS 1\nDNLEN: DS 1\nDNAM: DS 48\nWFCB: DS 36\nWFCB2: DS 16\nCHTAB: DS 5*CHSZ',words:{drop:['SCREEN','SOUND']}}},
 trs80:{limit:0x37e0,syms:['MONRET','MCHGET','TXTTAB','VARTAB','CURPTR','CURON','WIDE','BASIC','MON'],o:{org:0,core:'4300H',ram:'$',width:64,ok:'READY',head:'RETRO-Z80 BASIC FOR TRS-80\\n(C) MICROSOFT, MIT LICENSE',machine:rd('trs80.asm'),basicAsm:rd('trs80b.asm'),ram2:'TSUM: DS 1\nTWANT: DS 1',words:{drop:['COLOR','SCREEN'],ext:['SET:SETP','RESET:RESETP','CSAVE','CLOAD']}}}};
 if(process.argv[1].endsWith('tools/build.mjs')||process.argv[1].endsWith('build.mjs')&&!process.argv[1].includes('tmp'))for(const n of process.argv.length>2?process.argv.slice(2):Object.keys(TARGETS)){const T=TARGETS[n],{r}=buildBasic(T.o);if(r.errors.length){console.log(n,'エラー',r.errors.length);for(const e of r.errors.slice(0,25))console.log(' ',e.line,e.msg,'|',r.lines[e.line-1].trim());process.exitCode=1;continue}
 const g=k=>r.sym.get(k),H=v=>v.toString(16).toUpperCase();if(T.limit&&g('LOWEND')>T.limit){console.log(n,'ROM が大きすぎます',H(g('LOWEND')),'>',H(T.limit));process.exitCode=1}
+if(T.com){const e=g('ROMEND'),b=Buffer.alloc(Math.ceil((e-256)/128)*128);for(const[a,v]of r.bytes)if(a<e)b[a-256]=v;fs.writeFileSync(new URL('../cpm/BASIC.COM',import.meta.url),b);console.log(n,'BASIC.COM',b.length,' 作業領域の終わり',H(g('RAMEND')));(await import('./cpmdisk.mjs')).build();continue}
 fs.writeFileSync(new URL(`../rom-${n}.js`,import.meta.url),romJs(n,r,T.syms));console.log(n,'下',H(g('LOWEND')),' 本体の終わり',H(g('ROMEND')),' プログラムの場所',H(g('TXTBEG')))}

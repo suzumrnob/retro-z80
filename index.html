@@ -111,7 +111,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </style>
 <section>
 <div class="tabs" role="tablist">
-<button class="on" data-p="p-asm">アセンブラ / BASIC</button>
+<button class="on" data-p="p-asm" id="tabasm">アセンブラ / BASIC</button>
 <button data-p="p-disk">ディスク</button>
 <button data-p="p-tape">カセット</button>
 <button data-p="p-rom">ROM</button>
@@ -129,12 +129,13 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <textarea id="src" spellcheck="false" aria-label="ソース"></textarea>
 <ul id="asmerr" hidden></ul>
 <p id="asmmsg" role="status"></p>
-<div class="bar" style="margin-top:8px"><input id="dsname" value="D1:PROG" aria-label="保存するファイル名" style="width:14em" class="mono"><button id="dssave">ディスクに保存</button></div>
+<div class="bar" style="margin-top:8px"><input id="dsname" value="D1:PROG" aria-label="保存するファイル名" style="width:14em" class="mono"><label class="bar cpm" hidden><span>実行時の引数</span><input id="rargs" class="mono" style="width:10em"></label><button id="dssave">ディスクに保存</button></div>
 <p id="dsmsg" class="hint"></p>
 <pre class="out" id="lst" aria-label="リスト" hidden></pre>
 </div>
 <div class="pane" id="p-disk" hidden>
-<p class="hint">BASIC の SAVE / LOAD / FILES と、モニターの W / Y / C で使う仮想ディスクです。中身はこのブラウザに保存され、閉じても残ります。</p>
+<p class="hint cpm" hidden>CP/M のハードディスクです。中身はこのブラウザに保存され、閉じても残ります。ユーザー番号 0 のファイルだけを表示します。</p>
+<p class="hint nocpm">BASIC の SAVE / LOAD / FILES と、モニターの W / Y / C で使う仮想ディスクです。中身はこのブラウザに保存され、閉じても残ります。</p>
 <div class="bar"><select id="dsel" aria-label="ドライブ"></select></div>
 <p id="dinfo" style="margin:8px 0 4px"></p>
 <div class="meter"><div id="dbar"></div></div>
@@ -143,7 +144,8 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <div class="bar" style="margin-top:8px"><button id="dimgout">ディスクのイメージを保存</button><label class="bar"><span>イメージを読み込む</span><input type="file" id="dimgin"></label></div>
 <div class="bar" style="margin-top:8px"><button id="dsamp">サンプルを入れ直す</button><button id="dfmt">フォーマット</button></div>
 <p id="dmsg" class="hint" role="status"></p>
-<p class="hint">種類は B=BASIC、P=機械語、T=文字。「.BAS」や行番号で始まる文字ファイルは、BASIC でそのまま LOAD できます。「.BIN」は機械語として入れます（番地は「NAME#C000.BIN」のように名前で指定します）。</p>
+<p class="hint cpm" hidden>入れるファイルの名前は 8 文字＋種類 3 文字に縮めます。.TXT .ASM .PLM .C .BAS などの文字ファイルは、改行を CP/M の形に直します。intellec-8080 の CP/M で保存したイメージも読み込めます。</p>
+<p class="hint nocpm">種類は B=BASIC、P=機械語、T=文字。「.BAS」や行番号で始まる文字ファイルは、BASIC でそのまま LOAD できます。「.BIN」は機械語として入れます（番地は「NAME#C000.BIN」のように名前で指定します）。</p>
 </div>
 <div class="pane" id="p-tape" hidden>
 <p>状態：<span id="tstate">停止</span>　位置 <b id="tpos" class="mono">0.0</b> / <b id="tlen" class="mono">0.0</b> 秒</p>
@@ -249,13 +251,14 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script>window.RZ80_VER=1</script>
-<script src="cpu.js?v=1"></script>
-<script src="asm.js?v=1"></script>
-<script src="fonts.js?v=1"></script>
-<script src="devices.js?v=1"></script>
-<script src="machines.js?v=1"></script>
-<script src="machine-trs80.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script>window.RZ80_VER=2</script>
+<script src="cpu.js?v=2"></script>
+<script src="asm.js?v=2"></script>
+<script src="fonts.js?v=2"></script>
+<script src="devices.js?v=2"></script>
+<script src="machines.js?v=2"></script>
+<script src="machine-trs80.js?v=2"></script>
+<script src="machine-cpm.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

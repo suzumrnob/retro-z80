@@ -1,0 +1,18 @@
+BDS C 1.60 (BD Software C Compiler) for CP/M-80, by Leor Zolman.
+
+  CC HELLO        compile HELLO.C  -> HELLO.CRL
+  CLINK HELLO     link             -> HELLO.COM
+  HELLO           run
+
+Files: CC.COM CC2.COM (compiler), CLINK.COM (linker), CLIB.COM (librarian),
+C.CCC (run-time), DEFF.CRL DEFF2.CRL (standard library), STDIO.H.
+
+Licence (from www.bdsoft.com/resources/bdsc.html, 9/20/2002):
+  "I, Leor Zolman, hereby release all rights to BDS C (all binary and
+  source code modules, including compiler, linker, library sources,
+  utilities, and all documentation) into the Public Domain."
+
+Binaries taken from the BDS C v1.60 distribution
+(github.com/davidly/cpm_compilers, "BDS C v160").
+User's Guide: www.bdsoft.com/resources/bdsc.html
+

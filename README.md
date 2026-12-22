@@ -7,7 +7,8 @@
 | 機種 | 状態 |
 |---|---|
 | TRS-80 Model I | 使えます |
-| CP/M 2.2、PC-8001、MZ-80K、MSX | 準備中 |
+| CP/M 2.2（GW-BASIC、PL/M-80、BDS C 入り） | 使えます |
+| PC-8001、MZ-80K、MSX | 準備中 |
 
 各社の ROM は入っていません。ファームウェアは自作で、お持ちの ROM は「ROM」タブで読み込めます。
 
@@ -27,6 +28,18 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node tools/gwbasic.mjs GW-BASIC
     node tools/build.mjs
 
+## CP/M について
+
+特定の機種ではなく、Z80（4 MHz）に 61K の CP/M 2.2、80 桁 25 行・8 色・160×100 点の画面（PC-8001 と同じ見え方）、ハードディスク 5 台をつないだ機械です。
+
+- `cpm/CCPBDOS.SYS` … CCP と BDOS。[brouhaha/cpm22](https://github.com/brouhaha/cpm22) のソースを D800H 番地で組み立てたもの（シリアル番号の検査は省く）
+- `cpm/bios.asm`、`boot.asm`、`rom.asm`、`mon.asm`、`plm80.asm` … 自作の BIOS・起動部・モニターなど
+- `basic/cpm.asm` … BASIC.COM の画面とファイル。ファイルは BDOS だけを使う。点を打つ文は、この端末だけの書き方（ESC P）を使う
+- `basic/gfx.asm` … PSET、LINE、POINT（PC-8001 と共用の予定）
+- `plm.js`、`asm8080.js` … PL/M-80 コンパイラー（intellec-8080 と同じもの）。Z80 の上ではなく JavaScript で動き、PLM80.COM から呼ばれる
+- BDS C は本物のコンパイラーが Z80 の上で動く
+- `cpmfs.js` … ディスク装置と CP/M のファイル。`tools/cpmdisk.mjs` が `cpm/` の中身をまとめて `rom-cpm.js` を作る
+
 ## 構成
 
 ビルドの要らない JavaScript です。`index.html` を開くと動きます。
@@ -45,6 +58,7 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node test/math.test.mjs
     node test/basic.test.mjs
     node test/trs80.test.mjs
+    node test/cpm.test.mjs
     node test/cpu.test.mjs <SingleStepTests/z80 の v1> <zexall.com>
 
 CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格しています。
@@ -53,3 +67,5 @@ CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格してい
 
 - BASIC: Copyright (c) Microsoft Corporation, MIT License（`LICENSES/GW-BASIC.txt`）
 - 文字の形: Daniel Hepper 氏の font8x8（パブリックドメイン）
+- CP/M 2.2: Digital Research。2022 年に権利者の DRDOS, Inc. が利用・改変・配布を許可（`LICENSES/CPM.txt`）
+- BDS C 1.60: Leor Zolman 氏（パブリックドメイン）
