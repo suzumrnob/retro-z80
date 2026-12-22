@@ -26,5 +26,5 @@ M.disk.clip.get=()=>X.enc(BASIC_MZ80K[3].src);M.audio(44100);M.paste('LOAD "*",R
 // モニター
 type('CLS\rBYE\r');has('MONITOR');type('C000:3E 05 06 03 80 10 FC C9\rL C000\r');has('DJNZ 0C003H');type('K C007\rG C000\r');has('* BREAK');has('BC=00');type('U\r');
 for(const s of SAMPLES_MZ80K)T.ok(!AsmZ80.assemble(s.src).errors.length,s.name+JSON.stringify(AsmZ80.assemble(s.src).errors));for(const s of SAMPLES_MZ80K.slice(0,2)){for(const[a,v]of AsmZ80.assemble(s.src).bytes)M.mem[a]=v;type('G C000\r');has(s.name[0]==='ハ'?'HELLO, WORLD!':'A B C D E F G','')}
-type('Q\r');has('bytes free');M.reset('mon');run();has('MONITOR');
+type('C000:3E 41 C3 12 00\r');M.key(12);run();type('G C000\r');has('G C000\nA\n*','行の途中で終わったら改行');{for(const[a,v]of AsmZ80.assemble(SAMPLES_MZ80K[0].src).bytes)M.mem[a]=v;type('G C000\r');has('THIS IS A Z80.\n*','ハローのあとの改行')}type('Q\r');has('bytes free');M.reset('mon');run();has('MONITOR');
 const px=new Uint32Array(320*200);M.draw(px);T.ok(new Set(px).size>1,'描画');T.end('MZ-80K');

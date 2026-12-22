@@ -1,11 +1,14 @@
 // MZ-80K のサンプル
 const SAMPLES_MZ80K=[
-{name:'ハローワールド',file:'HELLO',src:`; ハローワールド：0015H で DE から 0DH までを表示する
+{name:'ハローワールド',file:'HELLO',src:`; ハローワールド：0015H で DE から 13 (0DH) までを表示する
+; 13 は終わりの印で、改行はしない。改行は 0006H
 ; モニターなら  G C000  で実行
+NL      EQU 0006H
 MSG     EQU 0015H
         ORG 0C000H
 START:  LD DE,TEXT
         CALL MSG
+        CALL NL         ;改行
         CALL 003EH      ;ベル
         RET
 TEXT:   DB 'HELLO, WORLD!  THIS IS A Z80.',13

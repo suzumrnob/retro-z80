@@ -272,7 +272,11 @@ MONL5:  IN A,(MONA)
         JP Z,BASIC
         JR MONLP
 MONGO:  OUT (MONC+2),A  ;装置がレジスタを入れて飛ばす
-MONRET: LD SP,42F0H     ;プログラムが RET した
+MONRET: LD SP,42F0H     ;プログラムが RET した。行の途中なら改行する
+        LD A,(CURPTR)
+        AND 3FH
+        LD A,13
+        CALL NZ,MCHPUT
         JR MONLP
 BRKPT:  OUT (MONA),A    ;装置がレジスタを保存する
         LD SP,42F0H
