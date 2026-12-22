@@ -800,7 +800,7 @@ OPEN3:  LD A,(BC)
         JP NZ,SNERR
         LD B,7
         LD DE,TAPPE
-OPEN4:  LD A,(DE)       ;OUTPUT は OUT と PUT に分かれない (名前として残る)
+OPEN4:  LD A,(DE)       ;OUTPUT は予約語ではないので文字のまま
         OR A
         JR Z,OPEN6
         CP (HL)
@@ -828,7 +828,7 @@ OPEN9:  LD A,E
         LD (HL),0
         POP HL
         JP FINPRT
-TOUTP:  DB _OUT,"PUT",0
+TOUTP:  DB "OUTPUT",0
 TAPPE:  DB "APPEND",0
 CLOSE:  JP Z,CLSALL
 CLOS1:  CALL FILNUM

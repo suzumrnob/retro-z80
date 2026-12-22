@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RETRO-Z80 エミュレータ</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1830;--pan:#122a52;--pan2:#0e2244;--line:#2a4a80;--ink:#e6eeff;--dim:#9db2d8;--acc:#36a3ff;--crt:#59ff8f;--led:#ff4a3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans JP",system-ui,sans-serif}
+  body{transition:background-color .4s}body.basic{--bg:#0a2229;--pan:#113a47;--pan2:#0d2e3a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:linear-gradient(180deg,#1c4b9c,#123a80);border-bottom:3px solid #0a2552;padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{margin:0;font:700 28px/1.05 "IBM Plex Sans JP",sans-serif;letter-spacing:.02em}
+header h1 small{display:block;font-size:13px;font-weight:400;color:#c8d8f8;margin-top:4px}
+.leds{margin-left:auto;display:flex;flex-direction:column;gap:6px}
+.ledrow{display:flex;align-items:center;gap:5px}
+.ledrow b{font:600 11px "IBM Plex Mono",monospace;color:#c8d8f8;width:62px}
+.ledrow i,#led-run{width:11px;height:11px;border-radius:50%;background:#3a1414;box-shadow:inset 0 1px 2px #000}
+.ledrow i:nth-of-type(4n){margin-right:5px}
+.ledrow i.on,#led-run.on{background:var(--led);box-shadow:0 0 6px var(--led)}
+main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px}
+h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--dim)}
+button,select,input{font:inherit;color:var(--ink)}
+button{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:#1b3a6e;cursor:pointer}
+button:hover:not(:disabled){background:#24508f}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,#crt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:#1f7a3c;border-color:#2c9c51}
+button.pri:hover:not(:disabled){background:#27924a}
+select,input[type=text],input:not([type]){background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px;font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mono{font-family:"IBM Plex Mono",monospace}
+</style>
+</head>
+<body>
+<header>
+<h1>RETRO-Z80 エミュレータ<small>Z80 CPU ＋ 昔のパソコン ＋ 逆アセンブル付きモニター ＋ GW-BASIC の Z80 移植版・ブラウザで動作</small></h1>
+<div class="leds" id="leds" aria-label="フロントパネル：アドレスとデータのランプ"></div>
+</header>
+<main>
+<style>
+.con{display:flex;flex-direction:column;gap:10px}
+#crt{background:radial-gradient(ellipse at center,#06200f,#020a05 80%);border:10px solid #1a1f26;border-radius:14px;box-shadow:inset 0 0 40px #000,0 0 0 2px #333;padding:12px 14px;overflow-x:auto;cursor:text}
+#crt.bell{animation:bell .25s}
+@keyframes bell{50%{box-shadow:inset 0 0 40px #000,0 0 0 4px var(--crt)}}
+#scr{margin:0 auto;font:22px/1.12 VT323,monospace;letter-spacing:.2em;color:var(--crt);text-shadow:0 0 4px #2bff6a99;white-space:pre;width:max-content}
+#scr:lang(en){font-variant-ligatures:none}
+#cv{display:block;width:100%;height:auto;margin:0 auto;image-rendering:pixelated}
+[hidden]{display:none!important}
+.cur{background:var(--crt);color:#031;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{background:transparent;color:var(--crt)}}
+#crt:not(:focus) .cur{background:transparent;outline:1px solid var(--crt)}
+.hint{font-size:13px;color:var(--dim)}
+#crt:focus+.hint .h1{display:none}
+#mline{flex:1;font-family:"IBM Plex Mono",monospace}
+#st{font-size:14px;color:#ffd166;min-height:1.5em}
+</style>
+<div class="con">
+<section>
+<div class="bar" style="margin-bottom:10px">
+<span id="led-run" title="実行中ランプ"></span>
+<select id="machine" aria-label="機種"></select>
+<select id="mode" aria-label="起動するもの"></select>
+<button id="run" class="pri">▶ 実行 (F5)</button>
+<button id="stop">■ 停止</button>
+<button id="step">1命令 (F11)</button>
+<button id="over">ステップオーバー (F10)</button>
+<button id="reset">リセット</button>
+<select id="speed" aria-label="速度"><option value="real">実機相当</option><option value="max">最高速</option></select>
+<select id="tspeed" aria-label="画面の速さ"><option value="fast">表示：速い</option><option value="slow">表示：実機（60字/秒）</option></select>
+<select id="snd" aria-label="音" hidden><option value="on">音：入</option><option value="off">音：切</option></select>
+<select id="arrows" aria-label="矢印キー" hidden><option value="cursor">矢印：カーソル</option><option value="joy">矢印：ジョイスティック</option></select>
+<button id="cls">画面消去</button>
+</div>
+<div id="crt" tabindex="0" aria-label="コンソール端末。クリックしてキー入力"><pre id="scr"></pre><canvas id="cv" hidden></canvas></div>
+<p class="hint"><span class="h1">画面をクリックするとキーボードで入力できます。</span><span id="hint2"></span></p>
+<div class="bar"><input id="mline" placeholder="スマホ用：ここに打って送信（最後に Enter が付きます）" autocomplete="off" autocapitalize="characters"><button id="msend">送信</button><button id="mesc">ESC</button><button id="mbrk">Ctrl+C</button></div>
+<div id="st" role="status"></div>
+</section>
+<style>
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border-radius:8px 8px 0 0;background:var(--pan2)}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#001428;font-weight:600}
+textarea{width:100%;background:#0a1a36;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.5 "IBM Plex Mono",monospace;tab-size:8;resize:vertical}
+#src{min-height:340px}
+pre.out{background:#0a1a36;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0 0;font:13px/1.45 "IBM Plex Mono",monospace;max-height:320px;overflow:auto;white-space:pre}
+#asmerr{background:#3a1020;border:1px solid #a33;border-radius:8px;padding:8px 8px 8px 28px;margin:8px 0 0;color:#ffc2c2;font-family:"IBM Plex Mono",monospace;font-size:13px}
+#asmerr li{cursor:pointer}
+#asmmsg{margin:8px 0 0;font-size:14px;color:#bfe6c9}
+.pane p{margin:6px 0}
+.pane h3{margin:14px 0 6px;font-size:15px}
+.help table{border-collapse:collapse;width:100%;font-size:14px}
+.help td,.help th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.help code,.help td:first-child{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.ftab{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}
+.ftab th,.ftab td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.ftab .num{text-align:right;font-family:"IBM Plex Mono",monospace}
+.ftab button{min-height:32px;padding:2px 10px;font-size:13px}
+.meter{height:8px;background:var(--pan2);border-radius:4px;overflow:hidden}
+#dbar{height:100%;background:var(--acc);width:0}
+body.basic #crt{border-color:#26201a}
+.twrap{overflow-x:auto}
+.ftab td:last-child{white-space:nowrap}
+kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+#tstate{font-weight:600}
+</style>
+<section>
+<div class="tabs" role="tablist">
+<button class="on" data-p="p-asm">アセンブラ / BASIC</button>
+<button data-p="p-disk">ディスク</button>
+<button data-p="p-tape">カセット</button>
+<button data-p="p-rom">ROM</button>
+<button data-p="p-help">使い方</button>
+</div>
+<div class="pane" id="p-asm">
+<div class="bar" style="margin-bottom:8px">
+<select id="lang" aria-label="言語"><option value="asm">アセンブラ</option><option value="basic">BASIC</option></select>
+<select id="sample" aria-label="サンプル"></select>
+<button id="asm">アセンブル</button>
+<button id="asmrun" class="pri">アセンブルして実行</button>
+<button id="towoz">モニターの書き方で出す</button>
+<button id="fromb" hidden>BASIC から取り出す</button>
+</div>
+<textarea id="src" spellcheck="false" aria-label="ソース"></textarea>
+<ul id="asmerr" hidden></ul>
+<p id="asmmsg" role="status"></p>
+<div class="bar" style="margin-top:8px"><input id="dsname" value="D1:PROG" aria-label="保存するファイル名" style="width:14em" class="mono"><button id="dssave">ディスクに保存</button></div>
+<p id="dsmsg" class="hint"></p>
+<pre class="out" id="lst" aria-label="リスト" hidden></pre>
+</div>
+<div class="pane" id="p-disk" hidden>
+<p class="hint">BASIC の SAVE / LOAD / FILES と、モニターの W / Y / C で使う仮想ディスクです。中身はこのブラウザに保存され、閉じても残ります。</p>
+<div class="bar"><select id="dsel" aria-label="ドライブ"></select></div>
+<p id="dinfo" style="margin:8px 0 4px"></p>
+<div class="meter"><div id="dbar"></div></div>
+<div class="twrap"><table class="ftab"><thead><tr><th>種類</th><th>ファイル</th><th class="num">番地</th><th class="num">バイト</th><th></th></tr></thead><tbody id="dlist"></tbody></table></div>
+<div class="bar" style="margin-top:10px"><label class="bar"><span>パソコンのファイルを入れる</span><input type="file" id="dup" multiple></label></div>
+<div class="bar" style="margin-top:8px"><button id="dimgout">ディスクのイメージを保存</button><label class="bar"><span>イメージを読み込む</span><input type="file" id="dimgin"></label></div>
+<div class="bar" style="margin-top:8px"><button id="dsamp">サンプルを入れ直す</button><button id="dfmt">フォーマット</button></div>
+<p id="dmsg" class="hint" role="status"></p>
+<p class="hint">種類は B=BASIC、P=機械語、T=文字。「.BAS」や行番号で始まる文字ファイルは、BASIC でそのまま LOAD できます。「.BIN」は機械語として入れます（番地は「NAME#C000.BIN」のように名前で指定します）。</p>
+</div>
+<div class="pane" id="p-tape" hidden>
+<p>状態：<span id="tstate">停止</span>　位置 <b id="tpos" class="mono">0.0</b> / <b id="tlen" class="mono">0.0</b> 秒</p>
+<div class="meter"><div id="tbar" style="height:100%;background:var(--acc);width:0"></div></div>
+<div class="bar" style="margin-top:10px"><button id="trew">巻き戻し</button><button id="tclr">テープを消す</button><button id="twav">WAV で保存</button><label class="bar"><span>録音した音を読み込む</span><input type="file" id="tin" accept="audio/*,.wav"></label></div>
+<p id="tmsg" class="hint" role="status"></p>
+<p class="hint">録音と再生のボタンはありません。プログラムが書き始めると自動で録音してテープの最後に足し、読み始めると今の位置から自動で再生します。最後まで行くと、次は先頭から読みます。</p>
+<p class="hint"><span id="tapenote"></span>実際の時間がかかるので、急ぐときは速度を「最高速」にしてください。</p>
+<h3>使い方</h3>
+<div class="help" id="tapehelp"></div>
+</div>
+<div class="pane" id="p-rom" hidden>
+<p>いまのモニター ROM：<b id="romname"></b></p>
+<div class="bar">
+<label class="bar"><span>置く番地</span><input id="romaddr" class="addr mono" value="FF00" style="width:6em"></label>
+<label class="bar"><span>ROM イメージを読む (.bin)</span><input type="file" id="romfile" accept=".bin,.rom,application/octet-stream"></label>
+</div>
+<div class="bar" style="margin-top:8px">
+<button id="rombuiltin">内蔵 ROM に戻す</button>
+<button id="ramclr">RAM を消去してリセット</button>
+<label class="bar"><input type="checkbox" id="romwp" checked> ROM を書き込み禁止</label>
+</div>
+<p id="rommsg" class="hint" role="status"></p>
+<p class="hint" id="romnote"></p>
+<h3>組み込みソフトのソース</h3>
+<p id="srclinks"></p>
+</div>
+<div class="pane help" id="p-help" hidden>
+<div id="mhelp"></div>
+<h3>アセンブラ（Zilog 標準表記）</h3>
+<table>
+<tr><td>ORG 0C000H</td><td>置く番地</td></tr>
+<tr><td>DB / DW / DS</td><td>データ。DB 'HELLO',13,0 のように文字列と数を並べられます。DW は下位が先。DS は場所だけ空けます</td></tr>
+<tr><td>名前 EQU 式</td><td>記号の定義。ラベルは行の先頭に書き、「:」は付けても付けなくても構いません</td></tr>
+<tr><td>END START</td><td>終わり。実行開始番地を書けます</td></tr>
+<tr><td>IF / ELSE / ENDIF</td><td>条件によって組み立てる所を変える</td></tr>
+<tr><td>数</td><td>0FFH か $FF（16 進。0FFH は数字で始めます）、1010B（2 進）、17O（8 進）、255、'A'（文字）</td></tr>
+<tr><td>式</td><td>+ - * / MOD、AND OR XOR NOT、SHL SHR、HIGH LOW、$（いまの番地）、( )</td></tr>
+<tr><td>未定義命令</td><td>LD IXH,3　SLL B　SET 1,(IX+1),C　OUT (C),0 も使えます</td></tr>
+</table>
+<p class="hint">モニターなどのファームウェアは一から書いたもので、各社の ROM は含みません。各社とは関係ありません。BASIC は、Microsoft 社が公開した GW-BASIC（8088 用）のソースを Z80 に戻し、計算と入出力の部分を書き直したものです。Copyright (c) Microsoft Corporation, MIT License。<a href="LICENSES/GW-BASIC.txt" style="color:var(--acc)">ライセンス全文</a></p>
+</div>
+</section>
+</div>
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+#regs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.reg{display:flex;align-items:center;gap:6px;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.reg span{font:600 13px "IBM Plex Mono",monospace;color:var(--dim);width:22px}
+.reg input{border:0;background:transparent;width:100%;min-height:34px;padding:0;font:600 17px "IBM Plex Mono",monospace;color:#fff;text-transform:uppercase}
+.reg input:read-only{color:#d6e4ff}
+#flags{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font:600 13px "IBM Plex Mono",monospace}
+.flag{display:flex;align-items:center;gap:5px;color:var(--dim)}
+.flag i{width:12px;height:12px;border-radius:50%;background:#3a1414}
+.flag.on{color:#fff}
+.flag.on i{background:var(--led);box-shadow:0 0 6px var(--led)}
+.cyc{font-size:13px;color:var(--dim);margin-top:8px}
+#dis{font:14px/1.5 "IBM Plex Mono",monospace;background:#0a1a36;border:1px solid var(--line);border-radius:8px;padding:4px 0;margin-top:8px}
+.dl{display:grid;grid-template-columns:22px 50px 80px 1fr;cursor:pointer;padding:0 6px}
+.dl:hover{background:#16305c}
+.dl i{width:10px;height:10px;border-radius:50%;margin:6px 0 0 4px;border:1px solid #445}
+.dl.bp i{background:var(--led);border-color:var(--led)}
+.dl.pc{background:#1e4f2e;color:#fff}
+.dl .ad{color:#8fb4ff}
+.dl .by{color:#7f8fb0}
+.dl.pc .ad{color:#b6ffcb}
+#mem{font:13px/1.5 "IBM Plex Mono",monospace;background:#0a1a36;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0 0;overflow-x:auto;white-space:pre}
+#mem .ad{color:#8fb4ff}
+#mem b{font-weight:600;border-radius:3px}
+.mpc{background:#1f7a3c;color:#fff}
+.msp{background:#7a4b1f;color:#fff}
+.key{font-size:12px;color:var(--dim);margin-top:6px}
+.key b{padding:0 4px;border-radius:3px}
+.addr{width:7em;font-family:"IBM Plex Mono",monospace;text-transform:uppercase}
+</style>
+<div class="side">
+<section>
+<h2>レジスタ（停止中は値を直接書き換えられます）</h2>
+<div id="regs"></div>
+<div id="flags"></div>
+<div class="cyc">経過サイクル <span id="cyc" class="mono">0</span></div>
+</section>
+<section>
+<h2>逆アセンブル（行をクリックでブレークポイント）</h2>
+<div class="bar">
+<input id="disaddr" class="addr" placeholder="番地" aria-label="逆アセンブルの番地">
+<button id="disgo">表示</button>
+<label class="bar"><input type="checkbox" id="follow" checked> PC を追う</label>
+</div>
+<div id="dis"></div>
+<div class="bar" style="margin-top:8px"><span class="hint">ブレークポイント：<span id="bplist" class="mono"></span></span><button id="bpclr">全部解除</button></div>
+</section>
+<section>
+<h2>メモリ</h2>
+<div class="bar">
+<input id="memaddr" class="addr" placeholder="番地" value="0300" aria-label="メモリの番地">
+<button id="memgo">表示</button>
+<button id="memup" aria-label="前へ">▲</button>
+<button id="memdn" aria-label="次へ">▼</button>
+</div>
+<pre id="mem"></pre>
+<div class="key"><b class="mpc">PC</b> <b class="msp">SP</b> の位置に色が付きます</div>
+</section>
+</div>
+</main>
+<script>window.RZ80_VER=1</script>
+<script src="cpu.js?v=1"></script>
+<script src="asm.js?v=1"></script>
+<script src="fonts.js?v=1"></script>
+<script src="devices.js?v=1"></script>
+<script src="machines.js?v=1"></script>
+<script src="machine-trs80.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

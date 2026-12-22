@@ -112,14 +112,14 @@ switch(c){case'D':{let s=a[0]?hx(a[0]):this.dump,e=a[1]?hx(a[1]):s+0x3f,o='';con
 case'L':{let s=a[0]?hx(a[0]):this.last,o='';for(let i=0;i<12;i++){const d=AsmZ80.dis(k=>m.rdm(k&0xffff),s),b=Array.from({length:d.n},(_,k)=>H(m.rdm(s+k&0xffff),2)).join('');o+=`${H(s,4)} ${b.padEnd(9)}${d.t}\r`;s=s+d.n&0xffff}this.last=s;return o}
 case'R':if(a.length){if(!/^(AF|BC|DE|HL|IX|IY|SP|PC)$/.test(a[0])||!a[1])throw'?';this.regs[a[0].toLowerCase()]=hx(a[1])}return this.line();
 case'S':if(a[0])this.regs.pc=hx(a[0]);this.stepUser();return this.line();
-case'G':this.regs;if(a[0]){this.u.pc=hx(a[0]);this.u.sp=(this.sp0-2)&0xffff;m.wrm(this.u.sp,m.monRet&255);m.wrm(this.u.sp+1,m.monRet>>8)}this.go();return'';
+case'G':this.regs;if(a[0]){this.u.pc=hx(a[0]);this.u.sp=(this.sp0-2)&0xffff;m.wrm(this.u.sp,this.monRet&255);m.wrm(this.u.sp+1,this.monRet>>8)}this.go();return'';
 case'K':if(a[0]){if(this.bp.size>=8)throw'?';this.bp.set(hx(a[0]),null)}return[...this.bp.keys()].map(v=>H(v,4)).join(' ')+'\r';
 case'U':a[0]?this.bp.delete(hx(a[0])):this.bp.clear();return[...this.bp.keys()].map(v=>H(v,4)).join(' ')+'\r';
 case'M':{if(a.length<3)throw'?';const s=hx(a[0]),e=hx(a[1]),d=hx(a[2]),b=[];for(let i=s;i<=e;i++)b.push(m.rdm(i));b.forEach((v,i)=>m.wrm(d+i&0xffff,v));return''}
 case'F':{if(a.length<3)throw'?';for(let i=hx(a[0]);i<=hx(a[1]);i++)m.wrm(i,hx(a[2])&255);return''}
 case'C':{const k=m.disk,p=k.parse(a[0]||'');if(p.e)throw'?';k.par=a[0]||'';const x0=k.x;k.x=0;k.cmd(6);const t=String.fromCharCode(...k.ch[0].d);k.ch[0]=null;k.x=x0;return t}
 case'W':{if(a.length<3)throw'?';const p=m.disk.parse(a[0]),s=hx(a[1]),e=hx(a[2]);const b=new Uint8Array(e-s+1);for(let i=s;i<=e;i++)b[i-s]=m.rdm(i);const r=p.e||(p.name?m.disk.vol[p.d].write(p.name,'P',s,b):3);m.disk.onchange(p.d);return r?ERR[r]+'\r':''}
-case'Y':case'X':{const p=m.disk.parse(a[0]||''),f=!p.e&&p.name&&m.disk.vol[p.d].read(p.name);if(!f)return ERR[p.e||1]+'\r';const s=a[1]?hx(a[1]):f.addr;f.data.forEach((v,i)=>m.wrm(s+i&0xffff,v));if(c==='X'){this.regs;this.u.pc=s;this.u.sp=(this.sp0-2)&0xffff;m.wrm(this.u.sp,m.monRet&255);m.wrm(this.u.sp+1,m.monRet>>8);this.go();return''}return`${H(s,4)}-${H(s+f.len-1&0xffff,4)}\r`}
+case'Y':case'X':{const p=m.disk.parse(a[0]||''),f=!p.e&&p.name&&m.disk.vol[p.d].read(p.name);if(!f)return ERR[p.e||1]+'\r';const s=a[1]?hx(a[1]):f.addr;f.data.forEach((v,i)=>m.wrm(s+i&0xffff,v));if(c==='X'){this.regs;this.u.pc=s;this.u.sp=(this.sp0-2)&0xffff;m.wrm(this.u.sp,this.monRet&255);m.wrm(this.u.sp+1,this.monRet>>8);this.go();return''}return`${H(s,4)}-${H(s+f.len-1&0xffff,4)}\r`}
 case'Q':this.act=2;return'';
 case'?':return'D 4000 40FF  DUMP\r4000:3E 41    WRITE\rL 4000       LIST (DISASM)\rG 4000 / G   GO / CONTINUE\rS 4000 / S   STEP\rK 4000 / K   BREAKPOINT\rU 4000 / U   REMOVE\rR / R HL 12  REGISTERS\rM FROM TO DEST  F FROM TO BYTE\rC D1:  FILES  W NAME FROM TO\rY NAME LOAD   X NAME RUN   Q BASIC\r'}throw'?'}}
 G.MonDevice=MonDevice;

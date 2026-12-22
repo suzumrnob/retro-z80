@@ -1,4 +1,4 @@
-import {make,tester} from './harness.mjs';const T=tester();const{M,c,run,type}=make('trs80');
+import {make,tester} from './harness.mjs';const T=tester();const{M,c,run,type}=make('trs80',['samples-trs80.js']);
 const scr=()=>{const o=[];for(let r=0;r<16;r++)o.push(String.fromCharCode(...M.mem.slice(0x3c00+r*64,0x3c40+r*64)).trimEnd());return o.join('\n').trimEnd()};const has=(s,m)=>T.ok(scr().includes(s),(m||s)+'\n'+scr());
 M.reset('basic');run();has('READY','起動');has('BYTES FREE'.toLowerCase());console.log(scr());
 type('PRINT 3*4;SIN(1)\r');has(' 12  .841471');type('CLS\r');T.ok(scr().startsWith('READY')||scr().startsWith('\nREADY')||scr().includes('READY'),'CLS '+scr());
@@ -11,4 +11,5 @@ M.disk.clip.get=()=>'10 PRINT "FROM PAGE"\n20 A=1\n';type('CLS\rLOAD "*",R\r');h
 // モニター
 type('CLS\rBYE\r');has('MONITOR');type('C000:3E 05 06 03 80 10 FC 21 34 12 C9\rL C000\r');has('C000 3E05     LD A,05H');has('DJNZ 0C003H');type('S C000\rS\r');has('AF=05');has('BC=03');type('K C007\rG C000\r');has('* BREAK','ブレーク');has('C007  LD HL,1234H');type('U\rG\rR\r');type('D C000 C00F\r');has('C000 3E 05 06 03 80 10 FC 21');type('W ML C000 C00A\rF C000 C00F 00\rY ML\r');has('C000-C00A');T.ok(M.mem[0xc000]===0x3e,'Y');type('Q\r');has('READY','BASIC に戻る');
 M.reset('mon');run();has('MONITOR','モニターで起動');
+for(const s of SAMPLES_TRS80)T.ok(!AsmZ80.assemble(s.src).errors.length,s.name);{const r=AsmZ80.assemble(SAMPLES_TRS80[0].src);for(const[a,v]of r.bytes)M.mem[a]=v;type('G C000\r');has('HELLO, WORLD!  THIS IS A Z80.\n*','実行して戻る')}
 const px=new Uint32Array(512*192);M.draw(px);T.ok(px.some(x=>x!==px[0]),'描画');T.end('TRS-80');

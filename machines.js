@@ -2,7 +2,7 @@
 //   id name clock files    名前、CPU の速さ、選んだときだけ読むファイル
 //   screen {w,h,cssW,cssH} 画面の大きさ
 //   boots                  起動の選択肢 [{id,name}]
-//   ramTop romBase romMax romNote hint help tapeHelp tapeNote samples basicSamples memStart
+//   ramBase ramTop romBase romMax romNote hint help tapeHelp tapeNote samples basicSamples memStart asmOrg sources
 //   create(host) → M       bus(rd wr in out) と rdm wrm(ROM にも書く) reset(boot) draw(px) key paste frame audio disk mon cass
 const MACHINES={};
 const rgb=(r,g,b)=>(255<<24|b<<16|g<<8|r)>>>0;
@@ -24,7 +24,9 @@ devOut(p,v){if(p<8)this.disk.out(p,v);else if(p<10)this.mon.out(p-8,v);else if(p
 beep(v){const t=this.cpu.cycles;if(v!==this.lvl){this.snd.push(t,v);this.lvl=v}}
 audio(rate){const t1=this.cpu.cycles,t0=this.sndT||t1;this.sndT=t1;const n=Math.min(rate/5|0,Math.round((t1-t0)/this.clock*rate)),b=new Float32Array(Math.max(0,n));const s=this.snd;this.snd=[];if(!s.length){this.sv=this.sv||0;for(let i=0;i<n;i++){this.sv*=.995;b[i]=this.sv}return b}
 let k=0,l=this.sl||0,x=this.sv||0,m=this.sm||0;for(let i=0;i<n;i++){const e=t0+(i+1)/rate*this.clock;let acc=0,from=e-this.clock/rate;while(k<s.length&&s[k]<e){acc+=l*(Math.max(from,s[k])-from);from=Math.max(from,s[k]);l=s[k+1];k+=2}acc=(acc+l*(e-from))/(this.clock/rate);m+=(acc-m)*.003;x+=((acc-m)*.25-x)*.5;b[i]=x}while(k<s.length){l=s[k+1];k+=2}this.sl=l;this.sv=x;this.sm=m;return b}
-frame(t){this.cass.tick(t)}}
+// 実機の ROM を読み込んだとき。打った文字はキーの行列をゆっくり押して伝える
+userRom(b,a){this.mem.set(b,a);this.own=false}
+frame(t){this.cass.tick(t);if(!this.own&&this.pressChar){if(this.pt>0)this.pt--;else if(this.pd){this.releaseKeys();this.pd=false;this.pt=2}else if(this.fifo.length){this.pressChar(this.fifo.shift());this.pd=true;this.pt=3}}}}
 const HELP_MON=o=>`<table>
 <tr><td>D 4000 40FF / D</td><td>メモリを見る（範囲は省略できます）/ 続き</td></tr>
 <tr><td>4000:3E 41 C9</td><td>書き込む。次の行を「:」で始めると続きに書きます</td></tr>
