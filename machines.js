@@ -7,7 +7,7 @@
 const MACHINES={};
 const rgb=(r,g,b)=>(255<<24|b<<16|g<<8|r)>>>0;
 // rom-*.js の中身をメモリに置く
-function loadRom(mem,name){for(const[a,b]of ROMS[name].parts){const s=atob(b);for(let i=0;i<s.length;i++)mem[a+i]=s.charCodeAt(i)}}
+function loadRom(mem,name,put=(a,v)=>{mem[a]=v}){for(const[a,b]of ROMS[name].parts){const s=atob(b);for(let i=0;i<s.length;i++)put(a+i,s.charCodeAt(i))}}
 // どの機種でも使う部品：ディスク・モニター・打った文字の列・音
 class MachineBase{
 constructor(clock,host){this.clock=clock;this.mem=new Uint8Array(65536);this.host=host;this.disk=new DiskController();this.mon=new MonDevice(this);this.cass=new Cassette(clock);this.fifo=[];this.brk=false;this.protect=true;this.snd=[];this.sndT=0;this.lvl=0;this.idle=0}

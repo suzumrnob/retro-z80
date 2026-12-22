@@ -1,15 +1,5 @@
 // PC-8001：CRTC (μPD3301) と DMA (μPD8257) が画面のメモリを読んで表示する。キーボードの行列、600 ボーのカセット (μPD8251)、ビープ
 (()=>{
-// 文字の形: 80～9F と E0～F7 の図形は、PC-8001 の並びに合わせて描いたオリジナル
-// （素材のファイルはこの機種を選んだときに読まれるので、使うときに作る）
-const makeFont=()=>{const f=FONT80.slice(),set=(c,b)=>f.set(b,c*8),L=(u,d,l,r)=>Array.from({length:8},(_,y)=>{let v=0;if(y===4)v|=(l?0xf0:0)|(r?0x1f:0)|0x10;if(y<4&&u||y>4&&d)v|=0x10;return v});
-for(let i=0;i<8;i++){set(0x80+i,Array.from({length:8},(_,y)=>y>=7-i?255:0));if(i<7)set(0x88+i,Array(8).fill(0xff<<7-i&255))}
-[[1,1,1,1],[1,0,1,1],[0,1,1,1],[1,1,1,0],[1,1,0,1]].forEach((a,i)=>set(0x8f+i,L(...a)));set(0x94,[255,0,0,0,0,0,0,0]);set(0x95,[0,0,0,0,255,0,0,0]);set(0x96,Array(8).fill(16));set(0x97,Array(8).fill(1));
-[[0,1,0,1],[0,1,1,0],[1,0,0,1],[1,0,1,0]].forEach((a,i)=>{set(0x98+i,L(...a));const g=L(...a);g[4]=0;const c=[[0,0,0,0,7,8,16,16],[0,0,0,0,0xc0,0x20,16,16],[16,16,16,8,7,0,0,0],[16,16,16,0x20,0xc0,0,0,0]][i];set(0x9c+i,c)});
-set(0xe0,[0,0,0,255,0,255,0,0]);set(0xe1,[16,16,16,31,16,31,16,16]);set(0xe2,[16,16,16,255,16,255,16,16]);set(0xe3,[16,16,16,240,16,240,16,16]);
-for(let y=0;y<8;y++){f[0xe4*8+y]=(2<<y)-1&255;f[0xe5*8+y]=0xff<<7-y&255;f[0xe6*8+y]=0xff>>y;f[0xe7*8+y]=0xff<<y&255;f[0xee*8+y]=1<<y;f[0xef*8+y]=128>>y;f[0xf0*8+y]=1<<y|128>>y}
-set(0xe8,[8,28,62,127,127,28,62,0]);set(0xe9,[0x36,127,127,127,62,28,8,0]);set(0xea,[8,28,62,127,62,28,8,0]);set(0xeb,[28,28,107,127,107,8,62,0]);set(0xec,[60,126,255,255,255,255,126,60]);set(0xed,[60,66,129,129,129,129,66,60]);
-[...'円年月日時分秒'].forEach((c,i)=>set(0xf1+i,MISAKI[c]));[...KATA63].forEach((c,i)=>set(0xa1+i,MISAKI[c]));set(0x5c,[0xc6,0x6c,0x38,0xfe,0x38,0xfe,0x38,0]);return f};
 // キー: 番号 0～9 の行の、下のビットから
 const KM={};['','','@ABCDEFG','HIJKLMNO','PQRSTUVW','XYZ[\\]^-','01234567','89:;,./_'].forEach((s,r)=>[...s].forEach((c,b)=>KM[c]=[r,b]));
 const SH={'!':'1','"':'2','#':'3','$':'4','%':'5','&':'6',"'":'7','(':'8',')':'9','=':'-','~':'^','|':'\\','`':'@','{':'[','}':']','+':';','*':':','<':',','>':'.','?':'/'};
@@ -32,7 +22,7 @@ if(c.pos>=c.length&&t-c.segT>this.m.clock*2){c.pos=0;c.segT=t}}
 stat(){this.poll();const t=this.m.cpu.cycles;return(this.txEnd-t<this.B*11?1:0)|(this.rx.length?2:0)|(this.txEnd<=t?4:0)|0x80}
 read(){this.poll();return this.rx.length?this.rx.shift():0}}
 class Pc8001 extends MachineBase{
-constructor(h){super(3993600,h);this.mon.sp0=0xe9f0;this.mon.monRet=ROMS.pc8001.sym.MONRET;this.monWidth=16;this.lpt='';this.mx=new Uint8Array(16);this.down=new Map();this.s=new Screen80();this.s.font=makeFont();this.usart=new Modem(this);this.own=true;this.p30=this.p40=0;this.crt=[];this.dma=new Uint16Array(9)}
+constructor(h){super(3993600,h);this.mon.sp0=0xe9f0;this.mon.monRet=ROMS.pc8001.sym.MONRET;this.monWidth=16;this.lpt='';this.mx=new Uint8Array(16);this.down=new Map();this.s=new Screen80();this.s.font=jisFont();this.usart=new Modem(this);this.own=true;this.p30=this.p40=0;this.crt=[];this.dma=new Uint16Array(9)}
 loadRoms(){this.mem.fill(0,0,0x8000);loadRom(this.mem,'pc8001');this.own=true}
 rd(a){return this.mem[a]}
 wr(a,v){if(a>=0x8000||!this.protect)this.mem[a]=v}
@@ -68,9 +58,6 @@ releaseKeys(){this.down.clear();this.mx.fill(0)}
 paste(t){super.paste(MACHINES.pc8001.enc(t))}
 // ビープは 2400Hz
 audio(rate){const t1=this.cpu.cycles,t0=this.sndT||t1;this.sndT=t1;const n=Math.max(0,Math.min(rate/5|0,Math.round((t1-t0)/this.clock*rate))),b=new Float32Array(n),s=this.snd;this.snd=[];let k=0,l=this.sl||0;for(let i=0;i<n;i++){const t=t0+i/rate*this.clock;while(k<s.length&&s[k]<=t){l=s[k+1];k+=2}if(l){this.bp=((this.bp||0)+2400/rate)%1;b[i]=this.bp<.5?.08:-.08}}while(k<s.length){l=s[k+1];k+=2}this.sl=l;return b}}
-// カナと図形の文字の番号
-const G=[...'▁▂▃▄▅▆▇█▏▎▍▌▋▊▉┼┴┬┤├▔─│▕┌┐└┘╭╮╰╯'],G2=[...'═╞╪╡◢◣◥◤♠♥♦♣●○╱╲╳円年月日時分秒'],MAP={},BACK={};const maps=()=>{if(MAP['¥'])return;KATA63.split('').forEach((c,i)=>MAP[c]=0xa1+i);G.forEach((c,i)=>MAP[c]=0x80+i);G2.forEach((c,i)=>MAP[c]=0xe0+i);MAP['¥']=0x5c;for(const k in MAP)if(k!=='¥')BACK[MAP[k]]=k};
-const enc=t=>{maps();let o='';for(const c of t){if(c.charCodeAt(0)<128||MAP[c]){o+=MAP[c]?String.fromCharCode(MAP[c]):c;continue}for(const x of toHalfKana(c)){const v=MAP[x]||(x.charCodeAt(0)<128?x.charCodeAt(0):0);o+=v?String.fromCharCode(v):String.fromCharCode(0x100)}}return o},dec=t=>(maps(),[...t]).map(c=>BACK[c.charCodeAt(0)]||c).join('');
 const help=`<h3>PC-8001</h3><p>1979 年に NEC が発売したパソコンです。80 桁 25 行の文字を 8 色で表示し、160×100 の点も打てます。CPU は 4 MHz の Z80、RAM は 32KB です。色は 1 行に 20 か所まで変えられます（実機と同じ制限。超えた分は前の色のまま）。</p>
 <h3>BASIC</h3><p>NEC の N-BASIC ではなく、GW-BASIC を Z80 に戻したものに、PC-8001 の画面の文を足しています。</p><table>
 <tr><td>COLOR 色</td><td>文字と点の色。0 黒 1 青 2 赤 3 紫 4 緑 5 水色 6 黄 7 白</td></tr>
@@ -89,7 +76,7 @@ const help=`<h3>PC-8001</h3><p>1979 年に NEC が発売したパソコンです
 <h3>画面での編集</h3><table><tr><td>矢印</td><td>カーソルを動かす。画面のどの行でも、直して Enter を押すと入力になります</td></tr><tr><td>Insert　Delete　Backspace</td><td>空白を入れる / その場所の字を消す / 左の字を消す</td></tr><tr><td>Home　Shift+Home</td><td>左上へ / 画面を消す</td></tr><tr><td>Ctrl+U</td><td>その行を消す</td></tr><tr><td>Esc　Ctrl+C</td><td>中断（STOP）</td></tr></table>
 <h3>モニター</h3>`+HELP_MON().replace(/([^0-9A-F])4000/g,'$1C000').replace(/40FF/g,'C0FF').replace('5000','D000')+`<p>自作の機械語は C000 から置くのが安全です（BASIC のプログラムが長いときは、先に CLEAR ,&HBFFF）。</p>
 <table><tr><td>0257H</td><td>A の文字を表示（実機と同じ番地）</td></tr><tr><td>025AH / 025DH / 0260H</td><td>キーを調べる（なければ 0）/ 待つ / 画面を消す</td></tr><tr><td>F300H～FEB7H</td><td>画面のメモリ。1 行 120 バイトで、文字 80 と属性 20 組（桁, 属性）</td></tr><tr><td>属性</td><td>bit7～5 緑赤青、bit4 点、bit3 1。bit3 が 0 なら反転など</td></tr><tr><td>ポート 00H～09H</td><td>キーボードの行列（押すと 0）</td></tr><tr><td>ポート 40H</td><td>書: bit5 ビープ　読: bit5 画面を書き終えた所</td></tr></table>`;
-MACHINES.pc8001={id:'pc8001',name:'PC-8001',clock:3993600,files:['fonts-kana.js','rom-pc8001.js','screen80.js','samples-pc8001.js'],screen:{w:640,h:200,cssW:820,cssH:560},sound:true,enc,dec,boots:[{id:'basic',name:'BASIC'},{id:'mon',name:'モニター'}],ramTop:0x10000,ramBase:0x8000,samples:()=>SAMPLES_PC8001,basicSamples:()=>BASIC_PC8001,
+MACHINES.pc8001={id:'pc8001',name:'PC-8001',clock:3993600,files:['fonts-kana.js','rom-pc8001.js','screen80.js','samples-pc8001.js'],screen:{w:640,h:200,cssW:820,cssH:560},sound:true,enc:t=>jisEnc(t),dec:t=>jisDec(t),boots:[{id:'basic',name:'BASIC'},{id:'mon',name:'モニター'}],ramTop:0x10000,ramBase:0x8000,samples:()=>SAMPLES_PC8001,basicSamples:()=>BASIC_PC8001,
 hint:'BASIC の印は「Ok」、モニターの印は「*」です。中断（STOP）は Esc か Ctrl+C。矢印キーで画面のどの行でも直せます。モニターは BASIC で「BYE」、戻るのは「Q」。',help,
 romNote:'お持ちの N-BASIC ROM（24KB）を 0000 に置くと、実機と同じ BASIC で起動する作りにしています。ROM は同梱していません。実機 ROM では、このページのディスクは使えません。実機 ROM での動作は確かめていません。',
 tapeHelp:`<table><tr><td>CSAVE "A"</td><td>プログラムをテープに録音（名前は 6 文字まで）</td></tr><tr><td>CLOAD / CLOAD "A"</td><td>読み込む。先に「巻き戻し」を押してください</td></tr></table><p class="hint">信号は実機と同じですが、中身は GW-BASIC の形なので、実機のテープのプログラムとは入れ替えられません。</p>`,tapeNote:'信号は実機と同じ 600 ボー（1200Hz / 2400Hz）です。',

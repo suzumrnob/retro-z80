@@ -5,3 +5,20 @@ const MISAKI=(()=>{const T={"kata": ["。「」、・ヲァィゥェォャュョ
 const KATA63='。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン゛゜';
 // 全角カナ・濁点つきの字 → 半角カナの並び
 const toHalfKana=s=>s.normalize('NFKC').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).normalize('NFD').replace(/\u3099/g,'゛').replace(/\u309a/g,'゜').replace(/\u3000/g,' ');
+
+// ===== 80 桁機・MZ-80K の 256 文字 =====
+(()=>{
+// 文字の形: 80～9F と E0～F7 の図形は、PC-8001 の並びに合わせて描いたオリジナル
+const makeFont=()=>{const f=new Uint8Array(2048);f.set(FONT8.subarray(0,95*8),256);const set=(c,b)=>f.set(b,c*8),L=(u,d,l,r)=>Array.from({length:8},(_,y)=>{let v=0;if(y===4)v|=(l?0xf0:0)|(r?0x1f:0)|0x10;if(y<4&&u||y>4&&d)v|=0x10;return v});
+for(let i=0;i<8;i++){set(0x80+i,Array.from({length:8},(_,y)=>y>=7-i?255:0));if(i<7)set(0x88+i,Array(8).fill(0xff<<7-i&255))}
+[[1,1,1,1],[1,0,1,1],[0,1,1,1],[1,1,1,0],[1,1,0,1]].forEach((a,i)=>set(0x8f+i,L(...a)));set(0x94,[255,0,0,0,0,0,0,0]);set(0x95,[0,0,0,0,255,0,0,0]);set(0x96,Array(8).fill(16));set(0x97,Array(8).fill(1));
+[[0,1,0,1],[0,1,1,0],[1,0,0,1],[1,0,1,0]].forEach((a,i)=>{set(0x98+i,L(...a));const g=L(...a);g[4]=0;const c=[[0,0,0,0,7,8,16,16],[0,0,0,0,0xc0,0x20,16,16],[16,16,16,8,7,0,0,0],[16,16,16,0x20,0xc0,0,0,0]][i];set(0x9c+i,c)});
+set(0xe0,[0,0,0,255,0,255,0,0]);set(0xe1,[16,16,16,31,16,31,16,16]);set(0xe2,[16,16,16,255,16,255,16,16]);set(0xe3,[16,16,16,240,16,240,16,16]);
+for(let y=0;y<8;y++){f[0xe4*8+y]=(2<<y)-1&255;f[0xe5*8+y]=0xff<<7-y&255;f[0xe6*8+y]=0xff>>y;f[0xe7*8+y]=0xff<<y&255;f[0xee*8+y]=1<<y;f[0xef*8+y]=128>>y;f[0xf0*8+y]=1<<y|128>>y}
+set(0xe8,[8,28,62,127,127,28,62,0]);set(0xe9,[0x36,127,127,127,62,28,8,0]);set(0xea,[8,28,62,127,62,28,8,0]);set(0xeb,[28,28,107,127,107,8,62,0]);set(0xec,[60,126,255,255,255,255,126,60]);set(0xed,[60,66,129,129,129,129,66,60]);
+[...'円年月日時分秒'].forEach((c,i)=>set(0xf1+i,MISAKI[c]));[...KATA63].forEach((c,i)=>set(0xa1+i,MISAKI[c]));set(0x5c,[0xc6,0x6c,0x38,0xfe,0x38,0xfe,0x38,0]);return f};
+// カナと図形の文字の番号
+const G=[...'▁▂▃▄▅▆▇█▏▎▍▌▋▊▉┼┴┬┤├▔─│▕┌┐└┘╭╮╰╯'],G2=[...'═╞╪╡◢◣◥◤♠♥♦♣●○╱╲╳円年月日時分秒'],MAP={},BACK={};const maps=()=>{if(MAP['¥'])return;KATA63.split('').forEach((c,i)=>MAP[c]=0xa1+i);G.forEach((c,i)=>MAP[c]=0x80+i);G2.forEach((c,i)=>MAP[c]=0xe0+i);MAP['¥']=0x5c;for(const k in MAP)if(k!=='¥')BACK[MAP[k]]=k};
+const enc=t=>{maps();let o='';for(const c of t){if(c.charCodeAt(0)<128||MAP[c]){o+=MAP[c]?String.fromCharCode(MAP[c]):c;continue}for(const x of toHalfKana(c)){const v=MAP[x]||(x.charCodeAt(0)<128?x.charCodeAt(0):0);o+=v?String.fromCharCode(v):String.fromCharCode(0x100)}}return o},dec=t=>(maps(),[...t]).map(c=>BACK[c.charCodeAt(0)]||c).join('');
+Object.assign(globalThis,{jisFont:makeFont,jisEnc:enc,jisDec:dec});
+})();

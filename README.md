@@ -9,7 +9,8 @@
 | TRS-80 Model I | 使えます |
 | CP/M 2.2（GW-BASIC、PL/M-80、BDS C 入り） | 使えます |
 | PC-8001 | 使えます |
-| MZ-80K、MSX | 準備中 |
+| MZ-80K | 使えます |
+| MSX | 準備中 |
 
 各社の ROM は入っていません。ファームウェアは自作で、お持ちの ROM は「ROM」タブで読み込めます。
 
@@ -44,9 +45,16 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
 ## PC-8001 について
 
 - `basic/pc8001.asm` … 画面（CRTC と DMA の設定、属性の並べ直し）とキー。N-BASIC は含まない
-- `basic/screen.asm`、`monitor.asm` … 画面エディターとモニター（MZ-80K、MSX でも使う予定）
+- `basic/screen.asm`、`monitor.asm` … 画面エディターとモニター（MZ-80K と共用）
 - `basic/pc8001b.asm` … BASIC の文と、600 ボーのカセット
 - `machine-pc8001.js` … μPD3301、μPD8257、μPD8251、キーボードの行列。色は 1 行 20 か所まで
+
+## MZ-80K について
+
+- `basic/mz80k.asm` … 0000H～0FFFH の ROM（画面・キー・音）。BASIC は 1200H からの RAM に置く
+- `basic/mz80kb.asm` … SET / RESET、MUSIC、TEMPO、SOUND と、パルス幅方式のカセット
+- `basic/tape.asm` … CSAVE と CLOAD（PC-8001 と共用）
+- `tools/mzcode.mjs` … 画面の文字の番号。英大文字・数字・記号は実機と同じ、小文字・図形・一部のカナは独自の並び
 
 ## 構成
 
@@ -68,6 +76,7 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node test/trs80.test.mjs
     node test/cpm.test.mjs
     node test/pc8001.test.mjs
+    node test/mz80k.test.mjs
     node test/cpu.test.mjs <SingleStepTests/z80 の v1> <zexall.com>
 
 CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格しています。
