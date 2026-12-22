@@ -1,10 +1,10 @@
 // 80 桁 25 行・8 色・160x100 点の画面（PC-8001 と同じ見え方）。CP/M の端末と PC-8001 で使う
 // 1 文字ごとに ch=文字の番号、at=属性: 0～2 色  3 反転  4 下線  7 点（ch の 8 ビットが 2x4 の点: 左の列が下位 4 ビット、上から）
 class Screen80{
-constructor(){this.w=640;this.h=200;this.ch=new Uint8Array(2000).fill(32);this.at=new Uint8Array(2000).fill(7);this.pal=[[0,0,0],[40,80,255],[255,48,48],[255,64,255],[32,232,64],[32,232,255],[255,240,48],[240,240,240]].map(c=>rgb(...c));this.off=rgb(4,6,10);this.font=FONT80}
+constructor(){this.w=640;this.h=200;this.ch=new Uint8Array(2000).fill(32);this.at=new Uint8Array(2000).fill(7);this.rows=25;this.lh=8;this.pal=[[0,0,0],[40,80,255],[255,48,48],[255,64,255],[32,232,64],[32,232,255],[255,240,48],[240,240,240]].map(c=>rgb(...c));this.off=rgb(4,6,10);this.font=FONT80}
 // cur=カーソルの場所 (-1 なら出さない)。w40 なら 40 桁
-draw(px,cur=-1,w40=false){const F=this.font,s=w40?2:1;for(let r=0;r<25;r++)for(let c=0;c<80;c+=s){const i=r*80+c,ch=this.ch[i],a=this.at[i],on=this.pal[a&7],g=a&0x80,o0=r*8*640+c*8;let rv=(a&8?255:0)^(cur===i?255:0);
-for(let y=0;y<8;y++){let b;if(g){const k=y>>1;b=(ch>>k&1?0xf0:0)|(ch>>k+4&1?0x0f:0)}else b=F[ch*8+y];if(a&16&&y===7)b=255;b^=rv;const o=o0+y*640;for(let x=0;x<8*s;x++)px[o+x]=b>>7-(x>>s-1)&1?on:this.off}}}
+draw(px,cur=-1,w40=false){const F=this.font,s=w40?2:1;const L=this.lh;for(let r=0;r<this.rows;r++)for(let c=0;c<80;c+=s){const i=r*80+c,ch=this.ch[i],a=this.at[i],on=this.pal[a&7],g=a&0x80,o0=r*L*640+c*8;let rv=(a&8?255:0)^(cur===i?255:0);
+for(let y=0;y<L;y++){let b;if(g){const k=y*4/L|0;b=(ch>>k&1?0xf0:0)|(ch>>k+4&1?0x0f:0)}else b=y<8?F[ch*8+y]:0;if(a&16&&y===L-1||a&32&&!y)b=255;b^=rv;const o=o0+y*640;for(let x=0;x<8*s;x++)px[o+x]=b>>7-(x>>s-1)&1?on:this.off}}}
 dot(x,y,col){const i=(y>>2)*80+(x>>1),b=1<<(y&3)+(x&1)*4;if(!(this.at[i]&0x80)){if(col>7)return;this.ch[i]=0;this.at[i]=0x80}if(col>7){this.ch[i]&=~b;if(!this.ch[i]){this.ch[i]=32;this.at[i]=7}}else{this.ch[i]|=b;this.at[i]=0x80|col}}
 dotAt(x,y){const i=(y>>2)*80+(x>>1);return this.at[i]&0x80&&this.ch[i]>>(y&3)+(x&1)*4&1?this.at[i]&7:0}
 text(){const o=[];for(let r=0;r<25;r++)o.push(Array.from(this.ch.subarray(r*80,r*80+80),(c,i)=>this.at[r*80+i]&0x80?'#':c<32||c>126?' ':String.fromCharCode(c)).join('').trimEnd());return o.join('\n')}}

@@ -157,8 +157,9 @@ Object.assign(r,range(r));if(!r.bytes.size){showErrors([],'出力するコード
 let rom=0;for(const[a,b]of r.bytes){if(a<D.ramBase||a>=D.ramTop){if(M.protect){rom++;continue}}M.wrm(a,b)}
 showErrors([],`${r.bytes.size} バイトを ${H(r.lo,4)}～${H(r.hi,4)} に書き込みました。モニターで「G ${H(r.entry,4)}」と打つと実行します。`+(rom?`（ROM 領域の ${rom} バイトは書き込み禁止のため無視）`:''));refresh(true);return r}
 // BASIC とは、ディスク装置の特別な名前「*」でやりとりする（LOAD "*" が編集欄の中身になる）
-M.disk.clip={get:()=>src.value,set:t=>{src.value=t.trimEnd()+'\n';save();if(lang!=='basic'){const v=src.value;setLang('basic');src.value=v;save()}$('asmmsg').textContent='BASIC のプログラムを取り出しました。'}};
-const checkBasic=()=>{const bad=[];src.value.split('\n').forEach((l,i)=>{if(!l.trim())return;if(!/^\s*\d+/.test(l))bad.push({line:i+1,msg:'行番号がありません'});else if(l.length>250)bad.push({line:i+1,msg:'1 行が長すぎます（250 文字まで）'});else if(/[^\x00-\xff]/.test(l))bad.push({line:i+1,msg:'全角文字は使えません'})});$('lst').hidden=true;showErrors(bad,bad.length?'直すところがあります。':'');return!bad.length};
+const enc=D.enc||(t=>t),dec=D.dec||(t=>t);
+M.disk.clip={get:()=>enc(src.value),set:t=>{src.value=dec(t).trimEnd()+'\n';save();if(lang!=='basic'){const v=src.value;setLang('basic');src.value=v;save()}$('asmmsg').textContent='BASIC のプログラムを取り出しました。'}};
+const checkBasic=()=>{const bad=[];src.value.split('\n').forEach((l,i)=>{if(!l.trim())return;if(!/^\s*\d+/.test(l))bad.push({line:i+1,msg:'行番号がありません'});else if(l.length>250)bad.push({line:i+1,msg:'1 行が長すぎます（250 文字まで）'});else if(/[^\x00-\xff]/.test(enc(l)))bad.push({line:i+1,msg:D.enc?'使えない文字があります（漢字など）':'全角文字は使えません'})});$('lst').hidden=true;showErrors(bad,bad.length?'直すところがあります。':'');return!bad.length};
 function loadBasic(run){if(!checkBasic())return;setBoot('basic');clearScreen();reset(()=>M.paste('LOAD "*"'+(run?',R':'')+'\r'));$('asmmsg').textContent='BASIC を起動して、プログラムを読み込みます。';focus()}
 $('asm').addEventListener('click',()=>CP?cpmRun(false):lang==='basic'?loadBasic(false):doAsm());
 $('asmrun').addEventListener('click',()=>{if(CP)return cpmRun(true);if(lang==='basic')return loadBasic(true);const r=doAsm();if(!r)return;setBoot('mon');clearScreen();reset(()=>M.paste('G '+H(r.entry,4)+'\r'));focus()});
@@ -187,7 +188,7 @@ const go=()=>{V.del(T);M.paste('SAVE "C:'+T+'",A\r');waiting=done};if(n){setBoot
 // ===== ディスク =====
 const DC=M.disk,TYPES={B:'BASIC',P:CP?'プログラム':'機械語',T:'文字',D:'データ'};let drv=ED.slice(0,-1);
 function put(name,type,addr,data){const p=DC.parse(name);const e=p.e||(p.name?DC.vol[p.d].write(p.name,type,addr,data):3);if(!e){dirtyDisk(p.d);renderDisk()}return{e,p}}
-const ascii=t=>Uint8Array.from(t.replace(/\r\n?|\n/g,'\r'),c=>c.charCodeAt(0)&255),fromT=b=>/\.S$/.test(b.name)?new TextDecoder().decode(b.data):String.fromCharCode(...b.data).replace(/\r/g,'\n');
+const ascii=t=>Uint8Array.from(enc(t).replace(/\r\n?|\n/g,'\r'),c=>c.charCodeAt(0)&255),fromT=b=>/\.S$/.test(b.name)?new TextDecoder().decode(b.data):dec(String.fromCharCode(...b.data)).replace(/\r/g,'\n');
 $('dssave').addEventListener('click',()=>{const m=$('dsmsg'),n=$('dsname').value.trim();
 if(CP){const f=cpmName();if(!f){m.textContent='ファイル名が正しくありません（例 C:PROG'+EXT[lang]+'。名前は 8 文字、種類は 3 文字まで）。';return}if(!cpmAscii())return;const e=M.disk.vol[f.d].write(f.n+f.x,'T',0,cpmText(src.value));m.textContent=e?'保存できませんでした：'+DISKERR[e]:`${f.d}:${f.n+f.x} に保存しました。`;return}
 if(lang==='basic'){if(!checkBasic())return;const{e,p}=put(n,'T',0,ascii(src.value));m.textContent=e?'保存できませんでした：'+DISKERR[e]:`${p.d}: に ${p.name} を保存しました。BASIC で LOAD "${p.d}:${p.name}" と打つと読み込めます。`;return}

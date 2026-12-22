@@ -8,7 +8,8 @@
 |---|---|
 | TRS-80 Model I | 使えます |
 | CP/M 2.2（GW-BASIC、PL/M-80、BDS C 入り） | 使えます |
-| PC-8001、MZ-80K、MSX | 準備中 |
+| PC-8001 | 使えます |
+| MZ-80K、MSX | 準備中 |
 
 各社の ROM は入っていません。ファームウェアは自作で、お持ちの ROM は「ROM」タブで読み込めます。
 
@@ -35,10 +36,17 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
 - `cpm/CCPBDOS.SYS` … CCP と BDOS。[brouhaha/cpm22](https://github.com/brouhaha/cpm22) のソースを D800H 番地で組み立てたもの（シリアル番号の検査は省く）
 - `cpm/bios.asm`、`boot.asm`、`rom.asm`、`mon.asm`、`plm80.asm` … 自作の BIOS・起動部・モニターなど
 - `basic/cpm.asm` … BASIC.COM の画面とファイル。ファイルは BDOS だけを使う。点を打つ文は、この端末だけの書き方（ESC P）を使う
-- `basic/gfx.asm` … PSET、LINE、POINT（PC-8001 と共用の予定）
+- `basic/gfx.asm` … PSET、LINE、POINT（PC-8001 と共用）
 - `plm.js`、`asm8080.js` … PL/M-80 コンパイラー（intellec-8080 と同じもの）。Z80 の上ではなく JavaScript で動き、PLM80.COM から呼ばれる
 - BDS C は本物のコンパイラーが Z80 の上で動く
 - `cpmfs.js` … ディスク装置と CP/M のファイル。`tools/cpmdisk.mjs` が `cpm/` の中身をまとめて `rom-cpm.js` を作る
+
+## PC-8001 について
+
+- `basic/pc8001.asm` … 画面（CRTC と DMA の設定、属性の並べ直し）とキー。N-BASIC は含まない
+- `basic/screen.asm`、`monitor.asm` … 画面エディターとモニター（MZ-80K、MSX でも使う予定）
+- `basic/pc8001b.asm` … BASIC の文と、600 ボーのカセット
+- `machine-pc8001.js` … μPD3301、μPD8257、μPD8251、キーボードの行列。色は 1 行 20 か所まで
 
 ## 構成
 
@@ -59,6 +67,7 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node test/basic.test.mjs
     node test/trs80.test.mjs
     node test/cpm.test.mjs
+    node test/pc8001.test.mjs
     node test/cpu.test.mjs <SingleStepTests/z80 の v1> <zexall.com>
 
 CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格しています。
@@ -69,3 +78,4 @@ CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格してい
 - 文字の形: Daniel Hepper 氏の font8x8（パブリックドメイン）
 - CP/M 2.2: Digital Research。2022 年に権利者の DRDOS, Inc. が利用・改変・配布を許可（`LICENSES/CPM.txt`）
 - BDS C 1.60: Leor Zolman 氏（パブリックドメイン）
+- カナと漢字の形: 美咲フォント（Num Kadoma 氏、自由に利用・改変・再配布可）。図形の文字はオリジナル
