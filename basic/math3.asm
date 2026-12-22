@@ -282,7 +282,7 @@ FSCL:   OR A
         RET Z
         PUSH AF
         CALL _GETYP
-        JR NC,FSCLD
+        JP NC,FSCLD
         POP AF
         JP M,FSCL2
 FSCL1:  CP 11
