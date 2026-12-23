@@ -99,6 +99,10 @@ CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格してい
 
 retro-z80 のコードの多くは、AI（Claude）が著者の指示を受けて書いたものです。
 
+retro-z80 自身のコードは [MIT License](LICENSE) です（Copyright (c) 2026 suzumrnob）。使う、直す、配る、売るなど自由にできます。条件は、この表示を残すことだけです。
+
+次の部品には、それぞれの条件があり、上の MIT License の対象ではありません。
+
 - BASIC: Copyright (c) Microsoft Corporation, MIT License（`LICENSES/GW-BASIC.txt`）
 - 文字の形: Daniel Hepper 氏の font8x8（パブリックドメイン）
 - CP/M 2.2: Digital Research。2022 年に権利者の DRDOS, Inc. が利用・改変・配布を許可（`LICENSES/CPM.txt`）
