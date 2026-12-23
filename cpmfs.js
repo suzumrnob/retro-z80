@@ -15,14 +15,14 @@ constructor(m){this.m=m;this.trk=new Map();this.onchange=()=>{};this.r={drv:0,tr
 this.vol={};CPM_DRV.forEach((D,d)=>{const t=this;this.vol[D.name]={list:()=>t.list(d).filter(f=>!f.user).map(f=>{const b=t.head(d,f.name);return{type:t.type(f.name,b),name:f.name,addr:/\.COM$/.test(f.name)?0x100:0,len:f.recs*128}}),
 read(n){const b=t.read(d,0,n);return b&&{type:t.type(n,b),name:n,addr:0x100,len:b.length,data:b}},write:(n,ty,a,b)=>t.write(d,0,n,b),del:n=>t.del(d,0,n),free:()=>t.freeKB(d)*1024,total:(D.dsm+1-D.dirBlk)*D.bls,
 format:()=>t.format(d),get img(){return t.exportImg(d)},setImg:b=>t.importImg(d,b)}})}
-reset(){this.r={drv:0,trk:0,sec:0,dma:0x80,st:0}}
+reset(){this.tp=null;this.r={drv:0,trk:0,sec:0,dma:0x80,st:0}}
 type(n,b){if(/\.(COM|CRL|CCC|REL|OVL|OVR|SYS)$/.test(n))return'P';if(b[0]===0xff&&/\.BAS$/.test(n))return'B';for(let i=0;i<128&&i<b.length;i++){const c=b[i];if(c===26)break;if(c>126||c<32&&c!==9&&c!==10&&c!==13&&c!==12)return'D'}return'T'}
 // ----- トラックとレコード。書いていないトラックは E5H で埋まっているものとして扱う -----
 track(D,t,mk){const k=D.img+':'+(D.off+t);let a=this.trk.get(k);if(!a&&mk){a=new Uint8Array(16384).fill(0xe5);this.trk.set(k,a)}return a}
 rec(d,t,s){const a=this.track(CPM_DRV[d],t);return a?a.slice(s*128,s*128+128):new Uint8Array(128).fill(0xe5)}
 put(d,t,s,b){const D=CPM_DRV[d];this.track(D,t,true).set(b.subarray(0,128),s*128);this.onchange('t:'+D.img+':'+(D.off+t),D.name)}
 in(p){const r=this.r;return p===0?r.drv:p===3?r.sec:p===7?r.st:255}
-out(p,v){const r=this.r,m=this.m;switch(p){case 0:r.drv=v;break;case 1:r.trk=r.trk&0xff00|v;break;case 2:r.trk=r.trk&255|v<<8;break;case 3:r.sec=v;break;case 4:if(v===1)this.plm80();break;case 5:r.dma=r.dma&0xff00|v;break;case 6:r.dma=r.dma&255|v<<8;break;
+out(p,v){const r=this.r,m=this.m;switch(p){case 0:r.drv=v;break;case 1:r.trk=r.trk&0xff00|v;break;case 2:r.trk=r.trk&255|v<<8;break;case 3:r.sec=v;break;case 4:if(v===1)this.plm80();else this.turbo(v);break;case 5:r.dma=r.dma&0xff00|v;break;case 6:r.dma=r.dma&255|v<<8;break;
 case 7:{const D=CPM_DRV[r.drv];r.st=1;if(!D||r.trk>=D.tracks||r.sec>127)break;if(v===1){this.rec(r.drv,r.trk,r.sec).forEach((x,i)=>m.wr(r.dma+i&0xffff,x));r.st=0}else if(v===2){const b=new Uint8Array(128);for(let i=0;i<128;i++)b[i]=m.rdm(r.dma+i&0xffff);this.put(r.drv,r.trk,r.sec,b);r.st=0}}}}
 // ----- ファイル -----
 at(D,b,i){const r=b*D.rpb+i;return[D.sys+(r>>7),r&127]}
@@ -62,7 +62,7 @@ async load(){if(this.std)return;const s=atob(ROMS.cpm.files),u=Uint8Array.from(s
 for(let p=0;p<raw.length;){const n=raw[p++],k=String.fromCharCode(...raw.subarray(p,p+n));p+=n;const l=dv.getUint32(p,true);p+=4;this.std.set(k,raw.slice(p,p+l));p+=l}}
 writeSys(){const b=this.std.get('*SYSTEM');for(let i=0;i<b.length;i+=128)this.put(2,0,i/128,b.subarray(i,i+128))}
 update(){this.writeSys();for(const[k,b]of this.std)if(k[0]!=='*')this.write(2,0,k,b)}
-seed(){this.update();for(const x of[...BASIC_CPM,...SAMPLES_CPM,...PLM_CPM,...C_CPM])this.write(2,0,x.file,cpmText(x.src))}
+seed(){this.update();for(const x of[...BASIC_CPM,...SAMPLES_CPM,...PLM_CPM,...C_CPM,...PAS_CPM])this.write(2,0,x.file,cpmText(x.src))}
 // CCP に打ち込む行を A:$$$.SUB に用意する（SUBMIT と同じ仕組み）
 submit(cmds){const b=new Uint8Array(128*cmds.length);cmds.slice().reverse().forEach((c,i)=>{b[i*128]=c.length;for(let j=0;j<c.length;j++)b[i*128+1+j]=c.charCodeAt(j)});return this.write(0,0,'$$$.SUB',b)}
 // ----- モニターの C W Y X 命令用 -----
@@ -72,7 +72,20 @@ cmd(){const p=this.parse(this.par),l=this.vol[p.d].list();let o='DRIVE '+p.d+':\
 plm80(){const m=this.m,mem=m.mem,say=s=>{const b=(s.replace(/\$/g,'S').replace(/\r?\n/g,'\r\n')+'\r\n$').slice(-0x800);for(let i=0;i<b.length;i++)mem[0x400+i]=b.charCodeAt(i)&127},f=(a,b)=>String.fromCharCode(...mem.subarray(a,b)).trimEnd();
 const u=mem[4]>>4,d=mem[0x5c]?mem[0x5c]-1:mem[4]&15,n=f(0x5d,0x65),x=f(0x65,0x68)||'PLM';if(!n)return say('USAGE: PLM80 [D:]FILE[.PLM]');if(!CPM_DRV[d])return say('NO SUCH DRIVE');const dn=CPM_DRV[d].name+':',b=this.read(d,u,n+'.'+x);if(!b)return say('NO FILE '+dn+n+'.'+x);
 const i=b.indexOf(26),r=compilePlm(String.fromCharCode(...(i<0?b:b.subarray(0,i)).map(c=>c&127)));if(r.errors.length)return say(r.errors.slice(0,20).map(e=>'LINE '+e.line+': '+e.msg).join('\n')+'\n'+r.errors.length+' ERROR(S), NO .COM FILE WRITTEN');
-if(r.bin.length+0x100>=(mem[6]|mem[7]<<8)-16)return say('PROGRAM TOO LARGE');const e=this.write(d,u,n+'.COM',r.bin);if(e)return say('CAN NOT WRITE '+n+'.COM');say('PL/M-80 COMPILER (BUILT IN TO THE EMULATOR)\nNO ERRORS\n'+dn+n+'.COM  '+r.bin.length+' BYTES')}}
+if(r.bin.length+0x100>=(mem[6]|mem[7]<<8)-16)return say('PROGRAM TOO LARGE');const e=this.write(d,u,n+'.COM',r.bin);if(e)return say('CAN NOT WRITE '+n+'.COM');say('PL/M-80 COMPILER (BUILT IN TO THE EMULATOR)\nNO ERRORS\n'+dn+n+'.COM  '+r.bin.length+' BYTES')}
+// ----- TURBO.COM が OUT 0E4H で呼ぶ、内蔵の Pascal コンパイラー: 2 コンパイル 3 実行 4 実行の終わり。引数の表は DMA の番地にある -----
+// 表: 0 文の番地 2 長さ 4 出力 6 名前(15) 21 引数(81) 102 誤りの番号 103 行 105 場所 107 命令 109 データ 111 空き 113 説明(81) 194 ファイル(15)
+tpFile(n){const m=this.m.mem,p=this.parse(n),i=/^[A-E]:/i.test(n)?CPM_DRV.findIndex(d=>d.name===p.d):m[4]&15;return p.e||!p.name?null:{d:i,n:p.name}}
+tpRead(n){const f=this.tpFile(n),b=f&&(this.read(f.d,this.m.mem[4]>>4,f.n)||this.read(f.d,0,f.n));return b?cpmLatin(b):null}
+turbo(v){const M=this.m,m=M.mem,T=this.tp||(this.tp={});if(v===4){this.tpEnd();return}const a=this.r.dma,w=(o,x)=>{m[a+o]=x&255;m[a+o+1]=x>>8&255},g=o=>m[a+o]|m[a+o+1]<<8,gs=o=>String.fromCharCode(...m.subarray(a+o+1,a+o+1+m[a+o])),ps=(o,s,n)=>{s=s.slice(0,n);m[a+o]=s.length;for(let i=0;i<s.length;i++)m[a+o+1+i]=s.charCodeAt(i)&127},err=e=>{m[a+102]=e?e.n:0;w(103,e?e.line:0);w(105,e?e.pos:0);ps(113,e?e.msg:'',80);ps(194,e&&e.file||'',14)};
+if(v===2){const n=gs(6),len=g(2),mode=m[a+4],src=len===0xffff?this.tpRead(n):Array.from(m.subarray(g(0),g(0)+len),c=>String.fromCharCode(c)).join('');T.bin=null;if(src===null)return err({n:90,line:0,pos:0,msg:'File not found: '+n});const r=TP.compile(src,{file:n,include:f=>this.tpRead(f),top:(m[6]|m[7]<<8)&0xff00,mode:mode?'com':'run',keepvars:mode===2});if(r.errs.length)return err(r.errs[0]);
+if(mode){const f=this.tpFile(n);if(!f||this.write(f.d,m[4]>>4,f.n.replace(/\..*$/,'')+(mode===2?'.CHN':'.COM'),r.bin))return err({n:200,line:0,pos:0,msg:'Can not write the program file'})}else T.bin=r.bin;T.r=r;T.name=n;err(null);w(103,src.split(/\r\n?|\n/).length);w(107,r.code);w(109,r.data);w(111,r.free);return}
+if(v===3&&T.bin){const c=M.cpu;T.a=a;T.err=err;T.mem=m.slice(0,0xe000);T.cpu=Object.fromEntries(Object.entries(c).filter(([k,x])=>k!=='cycles'&&(typeof x==='number'||typeof x==='boolean')));T.wb=[m[0xee04],m[0xee05]];const p=gs(21).trim(),s=p?' '+p:'';m.fill(0,0x5c,0x100);m.fill(32,0x5d,0x68);m[0x80]=s.length;for(let i=0;i<s.length;i++)m[0x81+i]=s.charCodeAt(i)&127;m.set([0x3e,4,0xd3,0xe4],0x48);m[0xee04]=0x48;m[0xee05]=0;m.set(T.bin,0x100);T.on=true;this.r.dma=0x80;c.sp=0x100;c.pc=0x100}}
+// 動かしたプログラムが終わった: TURBO をメモリに戻して、続きから
+tpEnd(){const T=this.tp,M=this.m,m=M.mem;if(!T||!T.on)return;T.on=false;const c=M.cpu,stop=c.pc<0x100,S=T.r.sym,e=stop?0:m[S.ERA],pc=m[S.ERP]|m[S.ERP+1]<<8;const keep=m.slice(3,5);m.set(T.mem);m.set(keep,3);[m[0xee04],m[0xee05]]=T.wb;Object.assign(c,T.cpu);this.r.dma=0x80;M.t.put(27);M.t.put(91);M.t.put(109);const q=e&&e!==0xfe?T.r.where(pc):null;T.err(q?{...q,n:e,msg:'Run-time error'}:null)}}
+const cpmLatin=b=>{const i=b.indexOf(26);let s='';for(const c of i<0?b:b.subarray(0,i))s+=String.fromCharCode(c);return s};
+// Pascal → .COM
+function compilePas(src,name,read){return TP.compile(src,{file:name,include:read})}
 // PL/M-80 → 0100H から動く .COM の中身
 function compilePlm(src){const r=PLM80.compile(src.replace(/\r/g,''),{org:0x100,cpm:true});if(r.errors.length)return r;const a=Asm8080.assemble(r.asm);if(a.errors.length)return{errors:a.errors.slice(0,5).map(e=>({line:e.line,msg:'INTERNAL: '+e.msg}))};
 const hi=Math.max(...a.bytes.keys()),bin=new Uint8Array(hi-0x100+128&~127);for(const[k,v]of a.bytes)if(k>=0x100)bin[k-0x100]=v;return{errors:[],bin,a}}

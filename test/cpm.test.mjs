@@ -1,5 +1,5 @@
 import {load,tester} from './harness.mjs';import fs from 'node:fs';const T=tester();
-load(['devices.js','fonts.js','machines.js']);load(['rom-cpm.js','screen80.js','asm8080.js','plm.js','cpmfs.js','samples-cpm.js','machine-cpm.js']);
+load(['devices.js','fonts.js','machines.js']);load(['rom-cpm.js','screen80.js','asm8080.js','plm.js','turbo.js','turbo-rt.js','cpmfs.js','samples-cpm.js','machine-cpm.js']);
 const X=MACHINES.cpm,M=X.create({}),c=new CPUZ80(M);M.cpu=c;M.loadRoms();await X.prepare(M);M.disk.seed();
 const run=(max=6e7)=>{let n=0;M.idle=0;while(n++<max){c.step();if(M.idle>300&&!M.queued)break}M.frame(c.cycles);if(n>=max)console.log('時間切れ PC=',c.pc.toString(16));return n<max},type=(t,max)=>{M.paste(t);return run(max)};
 const scr=()=>M.text().trimEnd(),has=(s,m)=>T.ok(scr().includes(s),(m||'')+' ['+s+']\n'+scr()),cmd=(t,s)=>{M.t.clear();type(t+'\r');for(const x of[].concat(s||[]))has(x,t)};

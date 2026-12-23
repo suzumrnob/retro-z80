@@ -451,3 +451,272 @@ int main()
         return 0;
         }
 `}];
+const PAS_CPM=[
+{name:'ハローワールド',file:'HELLO.PAS',src:`program Hello;
+var i: integer;
+begin
+  writeln('Hello, world from Pascal!');
+  for i := 1 to 9 do write(i * i:5);
+  writeln
+end.
+`},
+{name:'ハノイの塔（再帰と画面）',file:'HANOI.PAS',src:`program Hanoi;
+{ The disks move on the screen }
+const n = 5;
+var h: array[1..3] of integer;      { height of each tower }
+    p: array[1..3, 1..n] of integer;
+    i, moves: integer;
+
+procedure Draw(t, level, size: integer; on: boolean);
+var i: integer;
+begin
+  GotoXY(t * 24 - 12 - size, 20 - level);
+  if on then begin
+    TextColor(size + 1);
+    for i := 1 to size * 2 + 1 do write('=')
+  end else
+    for i := 1 to size * 2 + 1 do write(' ');
+end;
+
+procedure Move1(a, b: integer);
+var d: integer;
+begin
+  d := p[a, h[a]];
+  Draw(a, h[a], d, false);
+  h[a] := h[a] - 1;
+  h[b] := h[b] + 1;
+  p[b, h[b]] := d;
+  Draw(b, h[b], d, true);
+  moves := moves + 1;
+  Delay(80)
+end;
+
+procedure Tower(k, a, b, c: integer);
+begin
+  if k > 0 then begin
+    Tower(k - 1, a, c, b);
+    Move1(a, b);
+    Tower(k - 1, c, b, a)
+  end
+end;
+
+begin
+  ClrScr;
+  for i := 1 to 3 do h[i] := 0;
+  for i := n downto 1 do begin
+    h[1] := h[1] + 1;  p[1, h[1]] := i;  Draw(1, h[1], i, true)
+  end;
+  moves := 0;
+  Tower(n, 1, 3, 2);
+  NormVideo;
+  GotoXY(1, 22);  writeln(moves, ' moves')
+end.
+`},
+{name:'ヘビのゲーム（キーと画面）',file:'SNAKE.PAS',src:`program Snake;
+{ Arrow keys (or E S D X) to turn, Q to stop }
+const w = 40; h = 20; max = 200;
+type cell = record x, y: integer end;
+var b: array[0..max] of cell;
+    head, len, dx, dy, x, y, fx, fy, score, i: integer;
+    dead: boolean;  c: char;
+
+function Hit(x, y: integer): boolean;
+var i, k: integer;
+begin
+  Hit := false;  k := head;
+  for i := 1 to len do begin
+    if (b[k].x = x) and (b[k].y = y) then Hit := true;
+    if k = 0 then k := max else k := k - 1
+  end
+end;
+
+procedure Food;
+begin
+  repeat fx := Random(w - 2) + 2; fy := Random(h - 2) + 2 until not Hit(fx, fy);
+  GotoXY(fx, fy);  TextColor(2);  write('*')
+end;
+
+begin
+  ClrScr;  TextColor(1);
+  for i := 1 to w do begin GotoXY(i, 1); write('#'); GotoXY(i, h); write('#') end;
+  for i := 1 to h do begin GotoXY(1, i); write('#'); GotoXY(w, i); write('#') end;
+  Randomize;
+  x := 10; y := 10; dx := 1; dy := 0; len := 4; head := 3; score := 0; dead := false;
+  for i := 0 to 3 do begin b[i].x := 7 + i; b[i].y := 10 end;
+  Food;
+  repeat
+    if KeyPressed then begin
+      read(Kbd, c);
+      case UpCase(c) of
+        ^E, 'E': if dy = 0 then begin dx := 0; dy := -1 end;
+        ^X, 'X': if dy = 0 then begin dx := 0; dy := 1 end;
+        ^S, 'S': if dx = 0 then begin dx := -1; dy := 0 end;
+        ^D, 'D': if dx = 0 then begin dx := 1; dy := 0 end;
+        'Q': dead := true
+      end
+    end;
+    x := x + dx;  y := y + dy;
+    if (x = 1) or (x = w) or (y = 1) or (y = h) or Hit(x, y) then dead := true
+    else begin
+      if (x = fx) and (y = fy) then begin
+        len := len + 3;  score := score + 10;  write(^G);  Food
+      end;
+      i := head - len + 1;  if i < 0 then i := i + max + 1;
+      if (b[i].x > 0) and ((b[i].x <> x) or (b[i].y <> y)) then begin
+        GotoXY(b[i].x, b[i].y);  write(' ')
+      end;
+      head := (head + 1) mod (max + 1);
+      b[head].x := x;  b[head].y := y;
+      GotoXY(x, y);  TextColor(4);  write('O');
+      TextColor(7);  GotoXY(w + 4, 3);  write('Score ', score);
+      if dy = 0 then Delay(70) else Delay(120)
+    end
+  until dead or (len > max - 5);
+  GotoXY(w + 4, 5);  write('Game over');
+  GotoXY(1, h + 2)
+end.
+`},
+{name:'二分木（ポインター）',file:'TREE.PAS',src:`program Tree;
+{ Sort words with a binary tree on the heap }
+type
+  link = ^node;
+  str12 = string[12];
+  node = record
+    word: str12;  count: integer;
+    left, right: link
+  end;
+const n = 16;
+  list: array[1..n] of str12 = ('pascal', 'begin', 'end', 'while', 'repeat',
+    'pascal', 'until', 'record', 'pointer', 'begin', 'case', 'heap',
+    'set', 'string', 'begin', 'file');
+var root: link;  i, before: integer;
+
+procedure Enter(var t: link; w: str12);
+begin
+  if t = nil then begin
+    New(t);
+    with t^ do begin word := w; count := 1; left := nil; right := nil end
+  end
+  else if w < t^.word then Enter(t^.left, w)
+  else if w > t^.word then Enter(t^.right, w)
+  else t^.count := t^.count + 1
+end;
+
+procedure Show(t: link; depth: integer);
+begin
+  if t <> nil then begin
+    Show(t^.left, depth + 1);
+    writeln(' ':depth * 4, t^.word, ' (', t^.count, ')');
+    Show(t^.right, depth + 1)
+  end
+end;
+
+begin
+  root := nil;  before := MemAvail;
+  for i := 1 to n do Enter(root, list[i]);
+  Show(root, 0);
+  writeln(SizeOf(node), ' bytes each, ', before - MemAvail, ' bytes used')
+end.
+`},
+{name:'住所録（レコードのファイル）',file:'PHONE.PAS',src:`program Phone;
+{ A file of records: add, list, find }
+type
+  entry = record name: string[20]; tel: string[14] end;
+var
+  f: file of entry;  e: entry;  c: char;  s: string[20];  i, n: integer;
+begin
+  Assign(f, 'PHONE.DAT');
+  {$I-} Reset(f) {$I+};
+  if IOresult <> 0 then Rewrite(f);
+  repeat
+    writeln;  write(FileSize(f), ' entries.  A)dd  L)ist  F)ind  Q)uit > ');
+    read(Kbd, c);  c := UpCase(c);  writeln(c);
+    case c of
+      'A': begin
+             write('Name: ');  readln(e.name);
+             write('Tel:  ');  readln(e.tel);
+             Seek(f, FileSize(f));  write(f, e)
+           end;
+      'L', 'F': begin
+             s := '';
+             if c = 'F' then begin write('Part of the name: '); readln(s) end;
+             Seek(f, 0);  n := 0;
+             while not Eof(f) do begin
+               read(f, e);
+               if (s = '') or (Pos(s, e.name) > 0) then begin
+                 write(e.name);
+                 for i := Length(e.name) to 22 do write('.');
+                 writeln(' ', e.tel);  n := n + 1
+               end
+             end;
+             if n = 0 then writeln('Nothing found.')
+           end
+    end
+  until c = 'Q';
+  Close(f)
+end.
+`},
+{name:'絵を描く（リサージュ図形）',file:'LISSA.PAS',src:`program Lissajous;
+{ Plot(x, y, color) draws one of 160 x 100 dots.  An extra of this version }
+var i: integer;  t: real;
+begin
+  ClrScr;
+  for i := 0 to 250 do begin
+    t := i * Pi / 125;
+    Plot(80 + Round(70 * Sin(3 * t)), 48 + Round(44 * Sin(4 * t)), i div 36 + 1)
+  end;
+  GotoXY(1, 25)
+end.
+`},
+{name:'素数（集合と時間のかかる計算）',file:'PRIMES.PAS',src:`program Primes;
+const max = 2000;
+var flag: array[2..max] of boolean;
+    i, k, count: integer;
+    last: set of 0..9;
+begin
+  FillChar(flag, SizeOf(flag), true);
+  count := 0;  last := [];
+  for i := 2 to max do
+    if flag[i] then begin
+      count := count + 1;
+      last := last + [i mod 10];
+      write(i:6);
+      if i < 45 then begin
+        k := i * i;
+        while k <= max do begin flag[k] := false; k := k + i end
+      end
+    end;
+  writeln;  writeln(count, ' primes');
+  write('Last digits: ');
+  for i := 0 to 9 do if i in last then write(i, ' ');
+  writeln
+end.
+`},
+{name:'機械語を混ぜる（INLINE と BDOS）',file:'MACHINE.PAS',src:`program Machine;
+{ INLINE, ABSOLUTE, MEM, BDOS: for CP/M programmers }
+var a, b, c: integer;
+    drive: byte absolute $0004;
+
+function Times10(n: integer): integer;
+var r: integer;
+begin
+  inline($2A/n/        { LD HL,(n)  }
+         $29/          { ADD HL,HL  }
+         $54/$5D/      { LD D,H  LD E,L }
+         $29/$29/$19/  { ADD HL,HL  ADD HL,HL  ADD HL,DE }
+         $22/r);       { LD (r),HL  }
+  Times10 := r
+end;
+
+begin
+  writeln('Times10(123) = ', Times10(123));
+  writeln('Drive ', Chr(drive and 15 + 65), ':  CP/M version ', BdosHL(12) shr 4, '.', BdosHL(12) and 15);
+  a := Mem[$0006] + Swap(Mem[$0007]);
+  write('BDOS at ');
+  for b := 3 downto 0 do begin
+    c := (a shr (b * 4)) and 15;
+    if c < 10 then write(c) else write(Chr(c + 55))
+  end;
+  writeln
+end.
+`}];

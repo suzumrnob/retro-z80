@@ -7,7 +7,7 @@
 | 機種 | 状態 |
 |---|---|
 | TRS-80 Model I | 使えます |
-| CP/M 2.2（GW-BASIC、PL/M-80、BDS C 入り） | 使えます |
+| CP/M 2.2（GW-BASIC、Turbo Pascal 3 互換の Pascal、PL/M-80、BDS C 入り） | 使えます |
 | PC-8001 | 使えます |
 | MZ-80K | 使えます |
 | MSX | 使えます |
@@ -39,6 +39,9 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
 - `basic/cpm.asm` … BASIC.COM の画面とファイル。ファイルは BDOS だけを使う。点を打つ文は、この端末だけの書き方（ESC P）を使う
 - `basic/gfx.asm` … PSET、LINE、POINT（PC-8001 と共用）
 - `plm.js`、`asm8080.js` … PL/M-80 コンパイラー（intellec-8080 と同じもの）。Z80 の上ではなく JavaScript で動き、PLM80.COM から呼ばれる
+- `turbo.js` … Turbo Pascal 3（CP/M 版）の書き方に合わせて一から作った Pascal コンパイラー。Z80 のアセンブリを作り、`asm.js` で .COM にする。JavaScript で動き、TURBO.COM から装置（ポート E4H～E6H）で呼ばれる。Borland 社のプログラムは含まない
+- `turbo/rt.asm`、`turbo/lib.pas` … その実行時ライブラリ。6 バイトの Real、文字列、集合、ファイルなど。使うものだけが .COM に入る
+- `turbo/turbo.pas` … TURBO.COM のメニューと編集画面。この Pascal 自身で書いてある（ディスクにも入っているので、TURBO の中で直せる）
 - BDS C は本物のコンパイラーが Z80 の上で動く
 - `cpmfs.js` … ディスク装置と CP/M のファイル。`tools/cpmdisk.mjs` が `cpm/` の中身をまとめて `rom-cpm.js` を作る
 
@@ -82,10 +85,13 @@ Microsoft 社が MIT ライセンスで公開した [GW-BASIC](https://github.co
     node test/basic.test.mjs
     node test/trs80.test.mjs
     node test/cpm.test.mjs
+    node test/pas.test.mjs
     node test/pc8001.test.mjs
     node test/mz80k.test.mjs
     node test/msx.test.mjs
     node test/cpu.test.mjs <SingleStepTests/z80 の v1> <zexall.com>
+
+Pascal は、言語のテスト（`test/pas/lang.pas`）と、でたらめに作ったプログラム 約 70 本の結果を Free Pascal（`-Mtp`）と比べました。違いは、負の数の `shr`（Free Pascal は 16 ビットより広く計算する）と、`x mod 1` の `x` にある関数の呼び出しを Free Pascal が省く場合だけでした。本物の Turbo Pascal とは比べていません。
 
 CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格しています。
 

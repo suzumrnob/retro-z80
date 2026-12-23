@@ -97,6 +97,7 @@ pre.out{background:#0a1a36;border:1px solid var(--line);border-radius:8px;paddin
 .help table{border-collapse:collapse;width:100%;font-size:14px}
 .help td,.help th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .help code,.help td:first-child{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+@media (max-width:600px){.help td:first-child{white-space:normal;min-width:7em}}
 .ftab{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}
 .ftab th,.ftab td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
 .ftab .num{text-align:right;font-family:"IBM Plex Mono",monospace}
@@ -123,7 +124,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <select id="sample" aria-label="サンプル"></select>
 <button id="asm">アセンブル</button>
 <button id="asmrun" class="pri">アセンブルして実行</button>
-<button id="towoz">モニターの書き方で出す</button>
+<button id="toturbo" hidden>TURBO で開く</button><button id="towoz">モニターの書き方で出す</button>
 <button id="fromb" hidden>BASIC から取り出す</button>
 </div>
 <textarea id="src" spellcheck="false" aria-label="ソース"></textarea>
@@ -255,17 +256,17 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script>window.RZ80_VER=6</script>
-<script src="cpu.js?v=6"></script>
-<script src="asm.js?v=6"></script>
-<script src="fonts.js?v=6"></script>
-<script src="devices.js?v=6"></script>
-<script src="machines.js?v=6"></script>
-<script src="machine-trs80.js?v=6"></script>
-<script src="machine-cpm.js?v=6"></script>
-<script src="machine-pc8001.js?v=6"></script>
-<script src="machine-mz80k.js?v=6"></script>
-<script src="machine-msx.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script>window.RZ80_VER=7</script>
+<script src="cpu.js?v=7"></script>
+<script src="asm.js?v=7"></script>
+<script src="fonts.js?v=7"></script>
+<script src="devices.js?v=7"></script>
+<script src="machines.js?v=7"></script>
+<script src="machine-trs80.js?v=7"></script>
+<script src="machine-cpm.js?v=7"></script>
+<script src="machine-pc8001.js?v=7"></script>
+<script src="machine-mz80k.js?v=7"></script>
+<script src="machine-msx.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

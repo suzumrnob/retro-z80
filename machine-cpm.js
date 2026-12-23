@@ -33,8 +33,21 @@ const help=`<h3>CP/M 2.2</h3><p>1970～80 年代の 8 ビット機で広く使�
 <tr><td>BASIC　BASIC KUKU</td><td>GW-BASIC を起動 / 起動して実行</td></tr>
 <tr><td>PLM80 PHELLO</td><td>PL/M-80 のコンパイル（PHELLO.PLM → PHELLO.COM）</td></tr>
 <tr><td>CC HELLO → CLINK HELLO</td><td>BDS C のコンパイルとリンク（HELLO.C → HELLO.COM）</td></tr>
+<tr><td>TURBO　TURBO HANOI</td><td>Turbo Pascal 3 互換の Pascal（下に説明）</td></tr>
 <tr><td>MON</td><td>モニターへ</td></tr></table>
-<h3>「アセンブラ / BASIC …」タブ</h3><p>言語を選んで「実行」を押すと、ソースを C: に保存し、CP/M を起動して、コンパイルから実行までの命令を順に打ち込みます。Z80 アセンブラと PL/M はこのページの中で .COM にします。BDS C は本物のコンパイラーが Z80 の上で動きます。急ぐときは速度を「最高速」にしてください。</p>
+<h3>「アセンブラ / BASIC …」タブ</h3><p>言語を選んで「実行」を押すと、ソースを C: に保存し、CP/M を起動して、コンパイルから実行までの命令を順に打ち込みます。Pascal、Z80 アセンブラ、PL/M はこのページの中で .COM にします。BDS C は本物のコンパイラーが Z80 の上で動きます。急ぐときは速度を「最高速」にしてください。</p>
+<h3>Pascal（TURBO）</h3><p>Turbo Pascal 3（CP/M 版）の書き方に合わせて一から作った Pascal です。Borland 社の製品は入っていません。「TURBO」と打つとメニューが出て、黄色の文字のキーで選びます。</p><table>
+<tr><td>E　C　R　S</td><td>編集・コンパイル・実行・保存。誤りがあれば、Esc でその場所の編集画面へ</td></tr>
+<tr><td>W　M　L　D　Q</td><td>編集するファイル・主なファイル・ドライブ・一覧・終わり</td></tr>
+<tr><td>O</td><td>出力の選択。M メモリ（ふつう） C .COM ファイル H .CHN ファイル　P 引数</td></tr></table>
+<p>編集画面は WordStar 風です。<b>Ctrl+K を押してから D で抜けます。</b></p><table>
+<tr><td>Ctrl+E X S D（矢印）</td><td>上 下 左 右。Ctrl+A F 1 語、Ctrl+R C（PageUp / Down）1 画面、Ctrl+W Z 1 行ずらす</td></tr>
+<tr><td>Ctrl+Q のあと S D R C</td><td>行の先頭・行末・最初・最後</td></tr>
+<tr><td>Ctrl+G T Y</td><td>1 文字・1 語・1 行を消す。Backspace は左の文字を消す。Ctrl+N 行を入れる、Ctrl+V 上書きの切り替え</td></tr>
+<tr><td>Ctrl+K のあと B K</td><td>ブロックの始めと終わり。そのあと Ctrl+K C 写す、V 移す、Y 消す、W 書き出す、R 読み込む、H 印を隠す</td></tr>
+<tr><td>Ctrl+Q のあと F A</td><td>探す・置き換える。Ctrl+L で次。選択は U 大文字小文字を区別しない、W 単語、G 全体、N 確かめない</td></tr></table>
+<p>Integer は 16 ビット、Real は 6 バイト（11 桁）、string は 255 文字までです。ファイル（Text・レコード・BlockRead）、集合、可変部のあるレコード、型のある定数、ABSOLUTE、INLINE、Mem・Port、Bdos・Bios、Chain・Execute、<code>{$I ファイル}</code>、{$I-}（入出力の誤りを IOresult で見る）、{$R+}（範囲の検査）が使えます。再帰は <code>{$A-}</code> を書かなくても動きます。TextColor(0～7) と Plot(x,y,色)（160×100 の点）は、この版で足したものです。</p>
+<p>本物と違う所：条件の and・or は、結果が決まった所で残りを調べません。OVERLAY は、ふつうの手続きとして扱います。作った .COM は CP/M の決まりだけで動きます（画面の操作は ADM-3A の書き方。TPA が約 56KB 要ります）。ほかの CP/M の機械では確かめていません。コンパイルの部分は、このページの JavaScript で動きます。</p>
 <h3>GW-BASIC</h3><p>Microsoft 社が公開した GW-BASIC を Z80 に戻したものです。CP/M の決まり（BDOS）だけでファイルを読み書きします。</p><table>
 <tr><td>SAVE "KUKU"　LOAD "A:KUKU"</td><td>拡張子を省くと .BAS。最後に ,A を付けると文字で保存</td></tr>
 <tr><td>FILES　FILES "*.BAS"　KILL　NAME … AS …</td><td>一覧・消す・名前を変える</td></tr>
@@ -51,8 +64,8 @@ const help=`<h3>CP/M 2.2</h3><p>1970～80 年代の 8 ビット機で広く使�
 <h3>画面の制御</h3><table><tr><td>1AH　ESC = 行 桁</td><td>ADM-3A の書き方（行と桁は +32）。画面消去・カーソル移動。08H 0AH 0BH 0CH 1EH も同じ</td></tr>
 <tr><td>ESC T　ESC Y　ESC E　ESC R</td><td>TeleVideo の書き方。行末まで・画面の終わりまで消す、行を入れる・消す</td></tr>
 <tr><td>ESC [ …</td><td>ANSI の書き方。H J K A B C D L M m（色・反転・下線）r</td></tr></table>`;
-MACHINES.cpm={id:'cpm',name:'CP/M 2.2',clock:4e6,files:['rom-cpm.js','screen80.js','asm8080.js','plm.js','cpmfs.js','samples-cpm.js'],screen:{w:640,h:200,cssW:820,cssH:560},sound:true,cpm:true,noTape:true,drives:null,
-boots:[{id:'cpm',name:'CP/M'},{id:'basic',name:'BASIC'},{id:'mon',name:'モニター'}],langs:['basic','asm','plm','c'],ramTop:0xf800,ramBase:0,samples:()=>SAMPLES_CPM,basicSamples:()=>BASIC_CPM,plmSamples:()=>PLM_CPM,cSamples:()=>C_CPM,
+MACHINES.cpm={id:'cpm',name:'CP/M 2.2',clock:4e6,files:['rom-cpm.js','screen80.js','asm8080.js','plm.js','turbo.js','turbo-rt.js','cpmfs.js','samples-cpm.js'],screen:{w:640,h:200,cssW:820,cssH:560},sound:true,cpm:true,noTape:true,drives:null,
+boots:[{id:'cpm',name:'CP/M'},{id:'basic',name:'BASIC'},{id:'mon',name:'モニター'}],langs:['pas','basic','asm','plm','c'],ramTop:0xf800,ramBase:0,samples:()=>SAMPLES_CPM,basicSamples:()=>BASIC_CPM,plmSamples:()=>PLM_CPM,cSamples:()=>C_CPM,pasSamples:()=>PAS_CPM,
 hint:'CP/M の印は「C>」、モニターの印は「*」、BASIC の印は「Ok」です。中断は Ctrl+C。矢印キーは WordStar と同じ Ctrl+E X S D を送ります。',help,
 romNote:'この機械の ROM は、CP/M を起動する部分とモニターだけです。',tapeHelp:'',tapeNote:'',sources:[['cpm/rom.asm','ROM とモニター'],['cpm/bios.asm','BIOS'],['basic/cpm.asm','BASIC の画面・キー・ファイル'],['basic/gfx.asm','BASIC の点と線'],['basic/glue.asm','BASIC の入出力'],['basic/math1.asm','計算パッケージ'],['basic/core.asm','BASIC 本体（GW-BASIC から変換）']],
 romBase:0xf800,romMax:0x10000,memStart:0x100,asmOrg:0x100,

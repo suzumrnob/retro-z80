@@ -135,13 +135,13 @@ const showTab=p=>{document.querySelectorAll('.tabs button').forEach(x=>x.classLi
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.p)));
 // ===== アセンブラと BASIC =====
 const src=$('src');
-const LANGS=D.langs||['asm','basic'],LN={asm:'アセンブラ',basic:'BASIC',plm:'PL/M-80',c:'C (BDS C)'},EXT={asm:'.ASM',basic:'.BAS',plm:'.PLM',c:'.C'};
+const LANGS=D.langs||['asm','basic'],LN={pas:'Pascal',asm:'アセンブラ',basic:'BASIC',plm:'PL/M-80',c:'C (BDS C)'},EXT={pas:'.PAS',asm:'.ASM',basic:'.BAS',plm:'.PLM',c:'.C'};
 $('lang').innerHTML=LANGS.map(l=>`<option value="${l}">${LN[l]}</option>`).join('');$('tabasm').textContent=LANGS.map(l=>LN[l].replace(/[-(].*/,'')).join(' / ');
 let lang=LS.get('lang')||'asm';if(!LANGS.includes(lang))lang=LANGS[0];
-const samples=()=>({asm:D.samples,basic:D.basicSamples,plm:D.plmSamples,c:D.cSamples})[lang](),PK=D.id+':',save=()=>LS.set(PK+'src-'+lang,src.value);
+const samples=()=>({asm:D.samples,basic:D.basicSamples,plm:D.plmSamples,c:D.cSamples,pas:D.pasSamples})[lang](),PK=D.id+':',save=()=>LS.set(PK+'src-'+lang,src.value);
 const clearMsg=()=>{$('asmerr').hidden=true;$('asmmsg').textContent='';$('dsmsg').textContent='';$('lst').hidden=true};
 function setLang(l,init){if(!init)save();lang=l;$('lang').value=l;LS.set('lang',l);const B=l==='basic';
-$('asm').textContent=B?'BASIC に読み込む':'アセンブル';$('asmrun').textContent=B?'実行':'アセンブルして実行';$('towoz').hidden=l!=='asm'||!!CP;$('fromb').hidden=!B;if(l==='plm'||l==='c'){$('asm').textContent='コンパイル';$('asmrun').textContent='コンパイルして実行'}
+$('asm').textContent=B?'BASIC に読み込む':'アセンブル';$('asmrun').textContent=B?'実行':'アセンブルして実行';$('towoz').hidden=l!=='asm'||!!CP;$('fromb').hidden=!B;$('toturbo').hidden=l!=='pas';if(l==='plm'||l==='c'||l==='pas'){$('asm').textContent='コンパイル';$('asmrun').textContent='コンパイルして実行'}
 if(CP){$('dsname').value=init?LS.get(PK+'name-'+l)||'C:'+samples()[0].file:LS.get(PK+'name-'+l)||'C:'+samples()[0].file;$('rargs').value=''}
 $('sample').innerHTML='<option value="">サンプルを選ぶ…</option>'+samples().map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');
 src.value=LS.get(PK+'src-'+l)||samples()[0].src;clearMsg()}
@@ -165,17 +165,20 @@ const checkBasic=()=>{const bad=[];src.value.split('\n').forEach((l,i)=>{if(!l.t
 function loadBasic(run){if(!checkBasic())return;setBoot('basic');clearScreen();reset(()=>M.paste('LOAD "*"'+(run?',R':'')+'\r'));$('asmmsg').textContent='BASIC を起動して、プログラムを読み込みます。';focus()}
 $('asm').addEventListener('click',()=>CP?cpmRun(false):lang==='basic'?loadBasic(false):doAsm());
 $('asmrun').addEventListener('click',()=>{if(CP)return cpmRun(true);if(lang==='basic')return loadBasic(true);const r=doAsm();if(!r)return;if(r.cart){putCart(r.cart,'自作（'+$('dsname').value+'）');$('asmmsg').textContent='カートリッジとして動かします。';return}setBoot('mon');clearScreen();reset(()=>M.paste('G '+H(r.entry,4)+'\r'));focus()});
+// Pascal: 保存して TURBO の画面で開く
+$('toturbo').addEventListener('click',()=>{const f=cpmName();if(!f){$('asmmsg').textContent='下のファイル名が正しくありません（例 C:PROG.PAS）。';return}if(!cpmAscii())return;const e=M.disk.vol[f.d].write(f.n+f.x,'T',0,cpmText(src.value));if(e){$('asmmsg').textContent='保存できませんでした：'+DISKERR[e];return}M.disk.submit(['TURBO '+(f.d==='C'?'':f.d+':')+f.n+f.x]);clearMsg();$('asmmsg').textContent='TURBO で開きます。E で編集、R で実行、Q で終わりです。編集画面は Ctrl+K を押してから D で抜けます。';setBoot('cpm');clearScreen();reset();focus()});
 $('towoz').addEventListener('click',()=>{const r=doAsm();if(!r)return;const a=[...r.bytes.keys()].sort((x,y)=>x-y);let o='',i=0;while(i<a.length){const s=a[i];let l=H(s,4)+':';for(let n=0;n<16&&i<a.length&&a[i]===s+n;n++,i++)l+=(n?' ':'')+H(r.bytes.get(a[i]),2);o+=l+'\n'}
 $('lst').textContent=o+'G '+H(r.entry,4)+'\n';$('asmmsg').textContent='下の文字をモニターに貼り付けると、同じプログラムを入力できます。'});
 $('fromb').addEventListener('click',()=>{if(CP)return cpmTake(null);if(boot!=='basic'||!running){$('asmmsg').textContent='BASIC を起動してから使ってください。';return}M.paste('SAVE "*",A\r')});
 // ===== CP/M: ソースを C: に置き、CP/M を起動して命令を順に打ち込む（SUBMIT と同じ仕組み） =====
 const cpmName=()=>{const p=M.disk.parse($('dsname').value),m=!p.e&&p.name&&/^([^.]+)(\.[^.]*)?$/.exec(p.name);return m?{d:p.d,n:m[1],x:m[2]||EXT[lang]}:null};
 $('dsname').addEventListener('change',()=>{if(CP)LS.set(PK+'name-'+lang,$('dsname').value)});
-function cpmAscii(){const b=[];src.value.split('\n').forEach((l,i)=>{if(/[^\x00-\x7e]/.test(l.replace(lang==='asm'?/;.*/:/$^/,'')))b.push({line:i+1,msg:'全角文字は使えません'})});if(b.length)showErrors(b,'CP/M では半角の英数字と記号だけが使えます。');return!b.length}
+function cpmAscii(){const b=[];(lang==='pas'?src.value.replace(/\{[^}]*\}|\(\*[^]*?\*\)/g,m=>m.replace(/[^\n]/g,' ')):src.value).split('\n').forEach((l,i)=>{if(/[^\x00-\x7e]/.test(l.replace(lang==='asm'?/;.*/:/$^/,'')))b.push({line:i+1,msg:'全角文字は使えません'})});if(b.length)showErrors(b,'CP/M では半角の英数字と記号だけが使えます。');return!b.length}
 // ソースを保存し、必要なら .COM も作る。打ち込む命令の列を返す
 function cpmBuild(run){const m=$('asmmsg'),f=cpmName();$('asmerr').hidden=true;$('lst').hidden=true;if(!f){m.textContent='下のファイル名が正しくありません（例 C:PROG'+EXT[lang]+'。名前は 8 文字、種類は 3 文字まで）。';return null}
 if(!cpmAscii()||lang==='basic'&&!checkBasic())return null;const V=M.disk.vol[f.d];if(lang==='c'&&f.d!=='C'){m.textContent='C のソースは C: に置いてください（コンパイラーが C: にあるため）。';return null}
-let bin=null;if(lang==='asm'||lang==='plm'){const r=lang==='asm'?AsmZ80.assemble(src.value):compilePlm(src.value);if(lang==='asm'){$('lst').textContent=AsmZ80.listingText(r);$('lst').hidden=false}
+let bin=null;if(lang==='pas'){const r=compilePas(src.value,f.n+f.x,n=>{const p=M.disk.parse(n),q=p.name&&M.disk.vol[/^[A-E]:/.test(n)?p.d:f.d].read(p.name);return q?cpmLatin(q.data):null});if(r.errs.length){const e=r.errs[0];showErrors([{line:e.file?1:e.line,msg:(e.file?e.file+' の '+e.line+' 行目: ':'')+e.ja}],'エラー。保存していません。');return null}bin=r.bin}
+if(lang==='asm'||lang==='plm'){const r=lang==='asm'?AsmZ80.assemble(src.value):compilePlm(src.value);if(lang==='asm'){$('lst').textContent=AsmZ80.listingText(r);$('lst').hidden=false}
 if(r.errors.length){showErrors(r.errors,`エラー ${r.errors.length} 件。保存していません。`);return null}bin=r.bin;
 if(!bin){Object.assign(r,range(r));if(r.lo<0x100||r.hi>=0xd800||r.start!==null&&r.start!==0x100||r.lo!==0x100){m.textContent='CP/M のプログラムは ORG 0100H から始めてください（0100H が実行の始まりです）。';return null}bin=new Uint8Array(r.hi-0x100+128&~127);for(const[a,v]of r.bytes)bin[a-0x100]=v}}
 let e=V.write(f.n+f.x,'T',0,cpmText(src.value));if(!e&&bin)e=V.write(f.n+'.COM','P',0x100,bin);if(e){m.textContent='保存できませんでした：'+DISKERR[e];return null}
