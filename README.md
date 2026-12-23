@@ -97,7 +97,7 @@ CPU は SingleStepTests の 160 万件と zexall の 67 項目に合格してい
 
 ## ライセンスの表示
 
-retro-z80 のコードの多くは、AI（Claude Opus 5.6）が著者の指示を受けて書いたものです。
+retro-z80 のコードの多くは、AI（Claude Opus 5.6 など）が著者の指示を受けて書いたものです。
 
 retro-z80 自身のコードは [MIT License](LICENSE) です（Copyright (c) 2026 suzumrnob）。使う、直す、配る、売るなど自由にできます。条件は、この表示を残すことだけです。
 
