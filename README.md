@@ -1,5 +1,7 @@
 # retro-z80
 
+![アクセス数 (今日 / 累計)](https://hits.sh/github.com/suzumrnob/retro-z80.svg?view=today-total&label=%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9&color=0067c0)
+
 ブラウザで動く Z80 パソコンのエミュレータです。画面の作りは [intellec-8080](https://github.com/suzumrnob/intellec-8080) と [retro-6502](https://github.com/suzumrnob/retro-6502) に合わせています。
 
 **https://suzumrnob.github.io/retro-z80/**
